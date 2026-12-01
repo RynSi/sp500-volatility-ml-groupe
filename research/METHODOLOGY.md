@@ -1,0 +1,34 @@
+# Protocole avant évaluation
+
+Le projet cherche à déterminer si une cotation d'options disponible avant la décision améliore une prévision de l'amplitude des mouvements du S&P 500 après prise en compte du passé. Le mécanisme est que les options reflètent des anticipations et une compensation pour le risque qui ne se déduisent pas toujours de la seule trajectoire des cours. Leur valeur prédictive reste une question empirique.
+
+Soit \(C_t\) le niveau de clôture de l'indice de prix SPX à la séance \(t\). Le rendement logarithmique est le logarithme du rapport de deux clôtures successives. La cible unique est la moyenne des vingt carrés strictement futurs.
+
+$$
+r_t=\log\!\left(\frac{C_t}{C_{t-1}}\right),
+\qquad
+Y_t=\frac{1}{20}\sum_{h=1}^{20}r_{t+h}^2,
+\qquad
+\sigma_t^{\mathrm{ann}}=100\sqrt{252Y_t}.
+$$
+
+Le carré inclut le carré de la moyenne des rendements de sa fenêtre. Nous mesurons donc un second moment de prix, de moyenne quotidienne, en rendements décimaux au carré. La racine annualisée en pourcentage sert à présenter l'échelle. Elle ne transforme pas la cible en volatilité latente, en variance à fréquence intrajournalière ou en risque cumulé de portefeuille. SPY est un ETF distinct.
+
+Avec EWMA, la variance disponible après observation de la séance courante suit \(u_t=0{,}94u_{t-1}+0{,}06r_t^2\). L'initialisation est le premier carré observable. Sous moyenne conditionnelle nulle et la récurrence EWMA, l'espérance future de chaque carré vaut \(u_t\) par itération des espérances. Leur moyenne vaut donc également \(u_t\). Le modèle n'emploie aucun ajustement sur le test. La variante recalibrée estime un facteur global dans le passé. Pour GARCH, le retour vers la variance de long terme est géométrique de raison \(\alpha+\beta\). On moyenne les vingt variances conditionnelles à partir du premier pas.
+
+## Expérience retenue et critères
+
+- Contraste principal fixé avant scores **QLIKE Ridge hybride historique H1 moins QLIKE du même Ridge H1+VIX**. Une différence positive indique une amélioration. Rapporter le signe, l'ampleur, un intervalle descriptif de bootstrap circulaire et les années défavorables. Si l'intervalle contient zéro, qualifier le résultat d'incertain. Même un intervalle entièrement positif reste un soutien rétrospectif.
+- H0 combine les amplitudes sur 5, 20 et 60 séances. H1 ajoute une fraction baissière et une mémoire signée courte. Les comparer sur les mêmes dates. La suppression séparée de la mémoire signée laisse la fraction baissière inchangée. Comparer le VIX aussi sur H0, en secondaire.
+- Références sur les mêmes lignes : moyenne historique 20, EWMA, EWMA recalibrée, GARCH(1,1), VIX brut retardé, VIX recalibré. Challengers OLS, forêt aléatoire et HistGradientBoosting avec les mêmes variables H1+VIX. HistGradientBoosting est un challenger de boosting déjà disponible, sans dépendance XGBoost.
+- Le VIX est lu à la séance précédente pour une décision après la clôture SPX de la séance courante. Convertir ses points annualisés en variance décimale quotidienne proxy par le carré de VIX/100 divisé par 252. L'horizon de 30 jours calendaires, la mesure risque-neutre et la prime de risque diffèrent de notre cible. Réconcilier la clôture issue du fichier Cboe avec VIXCLS. Un décalage d'une séance atténue le risque d'alignement clôture contre clôture. Les CSV finaux ne prouvent pas la réception historique ni l'absence de révisions.
+- Ridge, OLS et arbres ajustent un logarithme. Une prévision hybride utilise le logarithme de \(Y_t/u_t\), puis multiplie son exponentielle par \(u_t\). La prévision directe utilise \(\log Y_t\). Pour reconstruire un niveau moyen, le smearing de Duan multiplie par la moyenne d'entraînement des résidus exponentiés. Ce facteur global est une approximation en présence d'hétéroscédasticité. Pour OLS avec constante et log EWMA présent dans les colonnes, l'offset est dans l'espace des régresseurs et peut être compensé par un déplacement du coefficient. Un modèle Ridge pénalise ce déplacement, et un arbre ne peut généralement pas le reproduire par simple translation. Ici log EWMA n'est pas ajouté explicitement aux entrées communes.
+- La règle de maturité exige strictement `label_end < première origine annuelle`. L'apprentissage utilise toutes les dates communes mûres, y compris les cibles chevauchantes, et la validation/test se juge par pas fixes de 20 séances. La première séance NYSE de chaque partition ancre cette grille. On ne la redémarre jamais après un trou ou un changement d'année. Aucun label de validation ne se termine en 2022. Le test finit au plus tard au dernier label mûr du 30/11/2026.
+- Choix d'hyperparamètres sur les seules années 2019–2021 par ajustements annuels croissants. Chaque grille est sélectionnée sur H1 historique hybride, puis la même valeur est conservée pour toutes les variantes de cette famille, ce qui isole les changements de variables et d'architecture. Les paramètres sont ajustés une fois par année à partir de 2022, sur les labels précédents mûrs. Les stades « développement », « sélection » et « test » s'exécutent séparément avec un fichier de sélection lié aux empreintes des données et de la configuration.
+- Métrique QLIKE sans dimension. MAE et RMSE en rendements décimaux au carré. R² classique et réduction d'erreur quadratique relative à EWMA ont des dénominateurs différents. Présenter aussi l'erreur moyenne absolue en points de volatilité annualisée, le ratio moyenne prévue / observée et le temps de fit. Comparer les erreurs date par date. Le régime stress est défini ex ante comme EWMA au-dessus du 75e percentile des origines d'apprentissage du fit annuel.
+- Intervalles descriptifs par blocs circulaires de trois origines principales, 4 000 tirages, graine fixée. Les cibles principales ne partagent pas de rendement, mais le risque est persistant et les fits partagent de l'historique. Ni ce bootstrap ni la grille quotidienne secondaire ne créent une expérience indépendante. Les périodes déjà étudiées dans le laboratoire imposent le terme **pseudo-test rétrospectif**.
+- Refuser un trou de SPX sur une séance attendue. Conserver les lignes calendaires avant calcul des rendements et des cibles. Un VIX absent ne peut pas être rempli avec une observation future. Toute ligne écartée pour VIX indisponible est comptée, puis toutes les variantes sont comparées sur le même support. Aucune crise exclue.
+
+## Portée
+
+Le cœur porte sur la clôture SPX publiée par FRED, sans mélange indiciel/ETF. OHLC SPX, chaînes d'options, surface, Hurst, PCA de maturités, ML profond et portefeuille restent des hypothèses ou prolongements, au vu du temps, des données vérifiées et du besoin d'interprétation. Les courbes implicites, si étudiées plus tard, nécessitent une nouvelle fenêtre commune et le recalcul des mêmes références. Le protocole est scientifique et éducatif. Aucun ordre ni application portefeuille.
