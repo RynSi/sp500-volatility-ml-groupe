@@ -528,6 +528,22 @@ Cette pondération laisse le même poids à chaque origine conservée. Le retrai
 
 Les cinq moyennes restantes sont positives pour le contraste principal. La mémoire signée passe de **+0,013024** à **−0,002863** lorsqu’on retire 2025. Le Ridge direct passe lui aussi à un écart négatif en retirant 2025, et l’intervalle descriptif de son écart traverse zéro sur l’ensemble des dates. Le tableau n’évalue ni la stabilité des coefficients ni une performance en temps réel.
 
+### 10.6 Information, représentation et algorithme
+
+Une corrélation mesure l’association entre deux colonnes prises seules. Pour décider si une entrée mérite sa place, la comparaison utile est celle du modèle sans cette entrée face au même modèle qui la reçoit, sur les mêmes dates d’évaluation. Sur les 1 200 lignes de développement, la corrélation de Pearson avec le logarithme de Y20 vaut **+0,646 pour VIX**, **+0,586 pour l’amplitude à 20 séances**, **+0,261 pour la part baissière** et **−0,311 pour la mémoire signée**. La part baissière corrèle donc positivement avec la cible, alors que son ajout au Ridge dégrade légèrement la perte future moyenne. Les amplitudes peuvent déjà capter une partie de l’information. La corrélation ne permet pas de trancher cette explication.
+
+Le diagnostic par niveau de risque réutilise le seuil de l’expérience. Chaque année, on estime le 75ᵉ percentile de l’EWMA sur son apprentissage. Une origine est classée en stress lorsque son EWMA dépasse ce seuil. La classification utilise ainsi une mesure disponible à l’origine et aucun rendement de sa cible.
+
+| Ajout au Ridge hybride | 46 dates hors stress | 15 dates en stress |
+|---|---:|---:|
+| VIX à H1 | +0,010101 | +0,033037 |
+| Mémoire signée, part baissière déjà incluse | +0,022399 | −0,015724 |
+| Part baissière à H0 | +0,001059 | −0,004302 |
+
+Chaque nombre est une moyenne de différences de QLIKE sur les dates de sa colonne. Un gain positif favorise l’ajout. VIX améliore la moyenne dans les deux groupes. La mémoire signée est défavorable en stress, et son gain global dépend de 2025. Ces petits groupes descriptifs ne permettent pas d’établir une interaction statistique ni de construire un modèle qui active les variables selon le régime. [Archive, développement et diagnostic de régime](results/historique.json)
+
+Pour examiner l’algorithme, on garde les mêmes entrées H1+VIX et la même correction multiplicative d’EWMA. La linéaire sans pénalité (OLS) obtient **0,209551** en QLIKE, devant Ridge **0,216199**, la forêt **0,220248** et le boosting **0,234373**. La forêt garde la meilleure MAE annualisée de ces quatre modèles, **4,407** points contre **4,886** pour OLS. Les rangs sont descriptifs et les réglages ont été sélectionnés avec H1 sans VIX. Ces résultats donnent une raison empirique de garder le modèle linéaire et le VIX recalibré comme témoins solides.
+
 ## 11. Extension H13 : le passé améliore-t-il un modèle déjà ancré sur VIX ?
 
 Le résultat principal ne répond pas à la question réciproque. Ajouter VIX à un modèle historique peut aider sans que l’ajout d’un historique détaillé batte un VIX déjà recalibré. L’extension formule cette réciproque sur le **développement 2019–2021**, après consultation des résultats principaux ; elle ne sert pas à sélectionner un nouveau finaliste.
@@ -634,7 +650,9 @@ python -m pytest -o pythonpath=src -q
 python run.py --recalculer --donnees data/raw --autorisation data/licencie/autorisation.json
 ```
 
-Sous Apple Silicon, [environment.yml](environment.yml) consigne les builds numériques validés. Conda/OpenBLAS a retrouvé dans la vérification d’origine les prévisions et la sélection octet pour octet, avec des temps différents. Les versions NumPy et SciPy identiques installées via pip/Accelerate ne suffisent pas. Près de la contrainte de persistance du GARCH, le pas de différence finie de SLSQP évaluait l’objectif hors domaine, produisant un gradient infini. La procédure historique conserve ses options et s’arrête en cas d’échec. La résolution vérifiée pour cette archive est l’environnement Conda/OpenBLAS.
+Sous Apple Silicon, [environment.yml](environment.yml) consigne les builds numériques validés. Conda/OpenBLAS a retrouvé dans la vérification d’origine les prévisions et la sélection octet pour octet. Le reçu pip/Accelerate documente trois statuts d’échec SLSQP, 5, 4 et 5, sur les 1 530 rendements utilisés pour GARCH 2023. Même avec des versions NumPy et SciPy identiques, ce parcours échouait. Le code donne un mécanisme plausible à la frontière : une différence finie qui déplace un coefficient seul peut franchir la borne sur la somme des deux coefficients. L’objectif vaut alors l’infini et le gradient approché peut devenir inutilisable. Les statuts ne retracent pas tous les points sondés et ne démontrent pas que la bibliothèque est à elle seule la cause. La procédure historique conserve ses options. [Reçu du lot historique](results/reproduction_historique.json) · [SciPy, options SLSQP](https://docs.scipy.org/doc/scipy/reference/optimize.minimize-slsqp.html)
+
+Une paramétrisation possible pour une étude numérique distincte consiste à estimer la persistance $p=\alpha+\beta$ et la part $q$ attribuée au choc. On pose $\alpha=pq$ et $\beta=p(1-q)$ avec $p$ entre zéro et la borne historique et $q$ entre zéro et un. Les deux coefficients et leur somme restent admissibles par construction. À persistance nulle, la part $q$ est indéterminée. Le modèle et les contraintes peuvent être équivalents, tandis que le chemin du solveur et la solution numérique obtenue peuvent différer. Cette piste n’a pas été utilisée dans le devoir. L’empreinte du fichier historique `pipeline.py` diffère de celle du fichier courant après retrait de l’ancienne orchestration. Les corps de la sélection, du filtrage GARCH, des prévisions, du bootstrap et de l’évaluation ont été rapprochés avec la copie d’origine. La preuve historique sur les octets porte sur l’ancien environnement et les sorties archivées.
 
 ## 14. Ce que le laboratoire transmet au devoir
 
@@ -644,6 +662,7 @@ Les configurations du laboratoire partent de **19 ETF et 14 actions**. Le catalo
 |---|---|
 | H3 | Le Ridge poolé utilisait Y20, une correction EWMA et de l’OHLC. Le gain du désaccord des estimateurs vaut environ 0,000073 avec un intervalle traversant zéro. Le cours conserve la cible et la mémoire historique. |
 | H4 / H4b | Mélange fixe des trois experts à 0,216259 dans le laboratoire. Poids adaptatifs à 0,217093. Les versions géométrique et harmonique sont également derrière. Voir §12 pour le contrôle H4 du cours. |
+| H5 | Entraînement direct sous QLIKE sur le panel de 45 actifs. Le Ridge de référence obtient 0,235333 et H5 0,236869 sur 59 origines. Gain Ridge−H5 de −0,001536 et cinq années défavorables. Le résultat motive un témoin fort et une comparaison à information égale pour toute adaptation SPX. |
 | H7 | La régression sur composantes de variables historiques obtient 0,238191 contre 0,235333 pour Ridge. Cela interroge la compression des variables historiques. La courbe implicite ajouterait des observations différentes. |
 | H10 | Écart GARCH moins GJR d’environ −0,000447, intervalle couvrant zéro. Le modèle GJR reste écarté ; une variable baissière se teste séparément. |
 | H11 | Premier lot non résolu. H11-C distinct étaye à titre exploratoire l’ajustement annuel GARCH sur 46 dates, avec 20 actifs défavorables. |
@@ -681,7 +700,7 @@ Plusieurs mesures supplémentaires ont des hypothèses propres. Le VVIX mesure l
 
 Shi, Zhang, Xu et Zhao extraient une courbe d’options à la monnaie par inversion Black–Scholes et en résument la forme avec Nelson–Siegel. Leurs données SPX couvrent 2001 à 2016. Leur cible est un écart-type de rendements de clôture sur environ 21 séances. Les régressions présentent un apport du facteur de court terme après contrôle du VIX et de la volatilité historique. Leurs R² ajustés motivent une ablation et leur analyse des transactions omet les coûts. Les indices à maturités de Cboe permettent de définir une comparaison simple à partir de séries publiées. Pour l’exécuter, il faut établir leurs conventions et la couverture des dates communes. [Shi et al., « Data », équations 17–19 et tableaux 7a et 9a](https://eprints.gla.ac.uk/185293/1/185293.pdf)
 
-**Ce que change l’algorithme.** Christensen, Siggaard et Veliyev utilisent 29 constituants du DJIA entre 2001 et 2017, avec variance réalisée à partir de données de cinq minutes. Ils séparent les entrées HAR du jeu enrichi, et leur horizon mensuel moyenne 22 variances réalisées intrajournalières. La forêt et le bagging battent plusieurs HAR à cet horizon selon leur MSE. Avec dix indices entre 2000 et 2021, Branco, Rubesam et Zevallos observent surtout l’intérêt de nouvelles variables aux horizons journalier et hebdomadaire, aucune domination statistique générale du non-linéaire, et de meilleures performances de dimensionnement mensuel pour des références simples. La lecture couvre les sections 3–5 de la version auteur du premier, le résumé éditeur et le résumé de conférence du second. Les études justifient un témoin linéaire régularisé et une comparaison à information égale avec les arbres. [Christensen et al., §3–5 et tableaux 6–7](https://arxiv.org/pdf/2601.13014) · [Branco et al., résumé éditeur](https://www.sciencedirect.com/science/article/abs/pii/S0927539824000598)
+**Ce que change l’algorithme.** Christensen, Siggaard et Veliyev utilisent 29 constituants du DJIA entre 2001 et 2017. Leur cible mensuelle moyenne 22 variances réalisées, estimées avec des données à cinq minutes. Dans leur comparaison à ce délai, la forêt a une MSE relative de 1,019 avec les entrées HAR seules, puis 0,604 avec les entrées enrichies, face au HAR de référence du tableau. Les variables changent donc la lecture du gain de l’algorithme. Avec dix indices entre 2000 et 2021, Branco, Rubesam et Zevallos observent surtout l’intérêt de nouvelles variables aux horizons journalier et hebdomadaire et aucune domination statistique générale du non-linéaire. Dans sa révision de 2026, Kilic compare HAR, ARFIMA, régimes et modèles ML sur le SPX et 40 actions. À délai 22, son modèle vise la volatilité d’une seule journée calculée en intrajournalier. ARFIMA ressort souvent à ce délai. Notre cible agrège vingt séances clôture à clôture. Les études motivent un témoin linéaire ou économétrique solide et une comparaison à information égale. [Christensen et al., §3–5 et tableaux 6–7](https://arxiv.org/html/2601.13014v1) · [Branco et al., résumé éditeur](https://www.sciencedirect.com/science/article/abs/pii/S0927539824000598) · [Kilic, §§3.1 et 5.1.1](https://www.federalreserve.gov/econres/feds/files/2025061r1pap.pdf)
 
 **Forme de la courbe.** Un indice de volatilité implicite d’échéance $T$ donne en points de pourcentage une volatilité annualisée. On le divise par 100 avant de l’élever au carré pour obtenir une variance annualisée $v(T)$. Avec des échéances et une méthode comparables, l’additivité des variances cumulées donne la relation suivante.
 
@@ -698,6 +717,53 @@ Pour comparer la courbe brute, les facteurs manuels et la PCA, on conserve le m�
 
 **Limites des autres pistes.** Les noyaux de Guyon et Lekeufack séparent trajectoire signée et amplitude, ce qui motive les mémoires H13. Leur modèle dynamique vise aussi les smiles SPX et VIX. L’hypothèse rugueuse de Gatheral et al. repose sur un autre niveau d’observation. Cont et Das montrent par simulation qu’une trajectoire de volatilité instantanée lisse peut donner un estimateur apparemment rugueux. Nos clôtures quotidiennes ne permettent pas de départager ces mécanismes. Patton motive QLIKE lorsqu’un proxy du risque latent est conditionnellement non biaisé. Cette propriété ne transforme pas notre Y20 en mesure exacte de variance conditionnelle. [Guyon et Lekeufack, résumé éditeur](https://doi.org/10.1080/14697688.2023.2221281) · [Gatheral et al., §5](https://arxiv.org/pdf/1410.3394) · [Cont et Das, exemple 7](https://ora.ox.ac.uk/objects/uuid%3Aa3f9156d-b170-42f8-9585-94c84fcb8a35/files/r2f75r927h#page=30) · [Patton, propositions 3–4](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf)
 
+### 16.1 Une comparaison contrôlée de l’objectif d’apprentissage
+
+Le Ridge historique apprend les pentes avec une erreur quadratique sur le logarithme du ratio cible/prévision de référence. Il évalue ensuite sa prévision positive avec QLIKE. Puke et Schweikert alignent ces deux étapes dans un HAR additif sur des variances intrajournalières. Le tableau 2 donne une QLIKE plus faible pour 491 des 504 configurations à cinq minutes. Ces comparaisons réutilisent les mêmes séries et ne sont pas indépendantes. Les données, l’horizon et la forme des modèles diffèrent du devoir. Le H5 du laboratoire donne un contrepoint défavorable (§14). [Puke et Schweikert, algorithme 1, §§3.1 et 3.3, tableau 2](https://doi.org/10.1002/for.70114)
+
+**Hypothèse.** Modifier la façon d’apprendre les pentes pourrait diminuer les erreurs les plus coûteuses en QLIKE à information et ancrage identiques. Une forme log-linéaire garantit une prévision positive. Pour les $n$ lignes mûres du train, on note $y_i>0$ la cible Y20, $b_i>0$ la prévision de référence déjà disponible à l’origine et $x_i$ les variables centrées et réduites sur le train. Le vecteur $\beta$ rassemble les pentes, $a$ est un intercept et $\lambda>0$ la pénalité des seules pentes.
+
+$$
+\begin{aligned}
+f_i &= b_i\,\exp\!\left(a+x_i^\top\beta\right),\\
+z_i(\beta) &= \log y_i-\log b_i-x_i^\top\beta .
+\end{aligned}
+$$
+
+On substitue $f_i$ dans QLIKE, puis on retire les termes qui ne dépendent ni de $a$ ni de $\beta$. La moyenne des termes $y_i/f_i$ devient le premier terme ci-dessous. Le terme $a+\bar x^\top\beta$ vient de $\log f_i$.
+
+$$
+\begin{aligned}
+A(\beta) &= \frac{1}{n}\sum_{i=1}^{n}\exp\!\left(z_i(\beta)\right),\\
+J(a,\beta) &= A(\beta)\exp(-a)
+              +a+\bar x^\top\beta+\frac{\lambda}{2}\lVert\beta\rVert^2,\\
+\frac{\partial J}{\partial a} &= 1-A(\beta)\exp(-a).
+\end{aligned}
+$$
+
+La dérivée s’annule en $a^\star=\log A(\beta)$. La dérivée seconde vaut $A(\beta)\exp(-a)>0$, donc cet intercept minimise bien $J$ pour les pentes fixées. Le même facteur $A(\beta)$ apparaît déjà lorsque le smearing corrige une forme ajustée à l’erreur quadratique. L’essai envisagé porte donc sur la **pente**. Il ne gagnerait aucun degré de liberté en ajoutant une seconde correction de niveau.
+
+$$
+\begin{aligned}
+J_{\mathrm{profilé}}(\beta)
+ &= \log A(\beta)+\bar x^\top\beta
+    +\frac{\lambda}{2}\lVert\beta\rVert^2,\\
+w_i(\beta)
+ &= \frac{\exp(z_i(\beta))}{\displaystyle\sum_{j=1}^{n}\exp(z_j(\beta))},\\
+\nabla J_{\mathrm{profilé}}(\beta)
+ &= \bar x-\sum_{i=1}^{n} w_i(\beta)x_i+\lambda\beta,\\
+\nabla^2 J_{\mathrm{profilé}}(\beta)
+ &= \sum_{i=1}^{n}w_i(\beta)(x_i-\mu_w)(x_i-\mu_w)^\top+\lambda I,\\
+\mu_w &= \sum_{i=1}^{n}w_i(\beta)x_i .
+\end{aligned}
+$$
+
+Les poids $w_i$ augmentent pour les cibles grandes relativement à la prévision de leur forme courante. Le premier terme de la Hessienne est une covariance pondérée. Il est positif ou nul dans chaque direction. L’ajout de $\lambda I$ rend la courbure strictement positive et entraîne l’existence et l’unicité du minimiseur pour les pentes en dimension finie. Ce résultat porte sur l’objectif exact du train. Le code contrôle encore le succès du solveur L-BFGS-B, la finitude et la norme infinie du gradient. Il calcule la somme des exponentielles sur l’échelle logarithmique pour limiter les débordements.
+
+**Contrôle effectué.** Pour un exemple algébrique où chaque $y_i$ est exactement trois fois $b_i$, la solution donne des pentes nulles et $a^\star=\log(3)$. Les autres contrôles rapprochent le gradient et la Hessienne des différences finies, vérifient la standardisation d’apprentissage, le changement d’échelle, la positivité et un exemple où la pente est utile. Ces cas ne contiennent aucun prix et ne reconstituent aucune performance de marché. [Noyau technique](src/course_research/qlike_ridge.py) · [Contrôles](tests/test_qlike_ridge.py)
+
+**Comparaison de marché à réserver.** Avec des droits établis, comparer deux modèles avec les mêmes variables historiques, le même VIX retardé comme ancrage, les mêmes lignes mûres et la même pénalité sur la moyenne d’apprentissage. Seule la perte qui estime les pentes change. Garder VIX recalibré seul comme référence externe. Les périodes déjà étudiées ne peuvent fournir qu’un diagnostic exploratoire. Les résultats disponibles justifient de garder ce noyau hors du protocole principal avant toute évaluation propre.
+
 ## 17. Où regarder le code et préparer le rendu
 
 | Fichier | Calcul / preuve |
@@ -707,6 +773,7 @@ Pour comparer la courbe brute, les facteurs manuels et la PCA, on conserve le m�
 | [models.py](src/volatility_ml/models.py) | `fit_log_model`, `forecast_log`, `fit_multiplier`, `qlike`, métriques |
 | [garch.py](src/volatility_ml/garch.py) et [pipeline.py](src/volatility_ml/pipeline.py) | Estimation, filtrage, sélection 2019–2021, prévisions annuelles et écarts appariés |
 | [licensed_data.py](src/course_research/licensed_data.py) et [curve.py](src/course_research/curve.py) | Contrat institutionnel de la courbe et préparation de la comparaison. Aucun résultat de marché nouveau |
+| [qlike_ridge.py](src/course_research/qlike_ridge.py) | Estimation QLIKE log-linéaire régularisée. Noyau validé sur cas algébriques, hors du lot historique |
 | [Tests](tests) | Conventions temporelles, positivité, références numériques, contrôles d’acquisition et des empreintes |
 | [Résultats](results/historique.json) et [figures](results/figures/historiques) | Archives agrégées de la capture initiale. Les pages, notebooks et scripts antérieurs restent dans le tag |
 

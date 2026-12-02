@@ -1,7 +1,18 @@
-# Travail du groupe
+# Travail du groupe et remise
 
-Attribuer les rôles après accord entre membres réels. Prévoir quatre lots : données et calendrier, features et littérature, modèles et évaluation, interprétation et présentation. Une personne peut avoir plusieurs responsabilités, avec revue croisée. Chaque membre doit présenter une partie et savoir défendre les unités, les coupures et les conclusions.
+## Rejoindre le dépôt privé
 
-Le dépôt privé du groupe a son historique distinct. Le fork du modèle officiel est réservé au parcours de rendu. Utiliser des branches courtes et une relecture par une deuxième personne avant intégration. Pour chaque changement méthodologique, indiquer l'hypothèse, les tests et la période consultée. Après lecture du test, tout changement motivé par un résultat est exploratoire et exige une autre validation pour devenir confirmatoire.
+Le propriétaire ouvre les [paramètres d’accès](https://github.com/RynSi/sp500-volatility-ml-groupe/settings/access), choisit **Add people** et ajoute chaque compte GitHub du groupe. Après acceptation, chaque collaborateur peut consulter le projet et pousser ses changements. Le lien du dépôt sert à ouvrir le projet une fois l’accès accepté. [Procédure d’invitation GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository)
 
-Avant tout partage, contrôler le fichier des contributions, les droits sur les données, le contenu suivi et la visibilité GitHub. Les notes personnelles d'audit, données fournisseur, résultats ligne à ligne, clés et sorties de notebook restent locaux. Les noms, comptes GitHub, dates de contribution et rôles sont renseignés par le groupe. Aucune contribution n'est présumée à partir d'un brouillon.
+## Se répartir le travail
+
+Les quatre lots proposés couvrent les données et le calendrier, les variables et la littérature, les modèles et l’évaluation, puis la discussion et la présentation. Le groupe attribue les rôles réels et revoit chaque partie à deux. Chaque membre présente une partie et peut expliquer les unités, les coupures et les conclusions. Renseigner les contributions réelles avant remise.
+
+Créer une branche depuis `main` pour chaque changement et ouvrir une pull request dans le dépôt privé. Indiquer l’hypothèse, les tests et la période consultée quand un changement affecte l’expérience. Un changement motivé par des performances déjà consultées reste exploratoire.
+
+## Valider l’export avant le 6 décembre 2026
+
+1. Exécuter le parcours archive et les tests depuis une copie propre. Ouvrir le PDF, vérifier les dix diapositives et répéter l’oral à quatre.
+2. Identifier le commit relu par le groupe et le rattacher au [fork demandé par le professeur](https://github.com/RynSi/sp500-volatility-ml). Contrôler les différences avec le modèle officiel avant de pousser.
+3. Vérifier les droits pour la diffusion des résultats dérivés sur le fork public. Les fichiers fournisseur, reçus d’autorisation individuels, clés et résultats par date restent dans l’environnement local. En cas de doute sur la diffusion publique des résultats, obtenir une consigne du professeur sur l’accès privé avant d’exposer les fichiers.
+4. Le groupe envoie lui-même le lien retenu au professeur.

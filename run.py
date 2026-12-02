@@ -170,6 +170,8 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
     if show_row_values:
         cols = [*H1, VIX, "y"]
         result["local_row_values"] = panel.loc[original.name, cols].astype(float).to_dict()
+        forecast_columns = ["ewma", "garch", "vix_calibrated", "ridge_h1", "ridge_h1_vix", "ridge_direct_h1_vix"]
+        result["local_row_forecasts"] = original[forecast_columns].astype(float).to_dict()
     return result
 
 

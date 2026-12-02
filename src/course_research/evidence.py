@@ -97,20 +97,25 @@ def check_reproduction(history, key_receipt, selection, summary, keys, paired):
     )
     # The VIX block-3 interval is part of the frozen main test. The direct
     # comparison was documented in the later review, on the same prediction rows.
-    for contrast, row in paired.items():
+    required_pairs = ("VIX_increment", "Ridge_direct_vs_VIX_calibrated")
+    for contrast in required_pairs:
+        if contrast not in paired:
+            differences.append(f"appariement.{contrast}")
+            continue
         original = history["paired"][contrast]
         differences += aggregate_differences(
             {key:original[key] for key in ("mean", "n", "positive", "negative", "yearly")}
             | {"interval": original["intervals"][str(history["forecast_design"]["bootstrap_block"])]},
-            row, f"appariement.{contrast}",
+            paired[contrast], f"appariement.{contrast}",
         )
+    differences += [f"appariement.{contrast}" for contrast in sorted(paired.keys() - set(required_pairs))]
     folds = fold_dates(summary["annual_fit_audit"])
     if not all(row["max_train_label_end"] < row["fit_cut"] for row in folds):
         differences.append("maturite_train")
-    if key_receipt:
-        if keys != key_receipt["keys"]:
+    if key_receipt is not None:
+        if keys != key_receipt.get("keys"):
             differences.append("cles_ordonnees")
-        if folds != key_receipt["annual_folds"]:
+        if folds != key_receipt.get("annual_folds"):
             differences.append("coupures_et_maturites_annuelles")
     if differences:
         status = "CALCUL_TERMINE_ECART_ARCHIVE"

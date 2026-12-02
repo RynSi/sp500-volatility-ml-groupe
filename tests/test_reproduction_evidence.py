@@ -36,6 +36,25 @@ def test_reproduction_match_requires_attested_keys_and_all_aggregates(historical
     assert check_reproduction(history, None, *observed)["status"] == "CALCUL_TERMINE_CLES_NON_ATTESTEES"
 
 
+def test_missing_or_unexpected_pairs_prevent_verified_reproduction(historical_control):
+    history, evidence, selection, summary, keys, pairs = historical_control
+    for supplied, expected_differences in (
+        ({}, ["appariement.VIX_increment", "appariement.Ridge_direct_vs_VIX_calibrated"]),
+        ({"VIX_increment": pairs["VIX_increment"]}, ["appariement.Ridge_direct_vs_VIX_calibrated"]),
+        (pairs | {"GARCH_vs_EWMA": history["paired"]["GARCH_vs_EWMA"]}, ["appariement.GARCH_vs_EWMA"]),
+    ):
+        report = check_reproduction(history, evidence, selection, summary, keys, supplied)
+        assert report["status"] == "CALCUL_TERMINE_ECART_ARCHIVE"
+        assert report["differences"] == expected_differences
+
+
+def test_empty_key_receipt_cannot_attest_reproduction(historical_control):
+    history, _, *observed = historical_control
+    report = check_reproduction(history, {}, *observed)
+    assert report["status"] == "CALCUL_TERMINE_ECART_ARCHIVE"
+    assert report["differences"] == ["cles_ordonnees", "coupures_et_maturites_annuelles"]
+
+
 def test_reproduction_detects_drift_despite_same_sample_size(historical_control):
     history, evidence, selection, summary, keys, pairs = historical_control
     summary["main_metrics"]["ridge_h1"]["QLIKE"] += 1e-5
