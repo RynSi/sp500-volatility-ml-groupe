@@ -764,6 +764,59 @@ Les poids $w_i$ augmentent pour les cibles grandes relativement à la prévision
 
 **Comparaison de marché à réserver.** Avec des droits établis, comparer deux modèles avec les mêmes variables historiques, le même VIX retardé comme ancrage, les mêmes lignes mûres et la même pénalité sur la moyenne d’apprentissage. Seule la perte qui estime les pentes change. Garder VIX recalibré seul comme référence externe. Les périodes déjà étudiées ne peuvent fournir qu’un diagnostic exploratoire. Les résultats disponibles justifient de garder ce noyau hors du protocole principal avant toute évaluation propre.
 
+### 16.2 La répartition des mouvements sur vingt séances
+
+**Question.** À amplitude quadratique passée donnée, un mois où quelques séances concentrent les mouvements annonce-t-il le même risque qu’un mois où les mouvements sont répartis ? Les fenêtres de 5, 20 et 60 séances captent déjà des différences de récence. La part baissière distingue le signe et la mémoire signée pondère la trajectoire. Il reste à tester si la répartition des valeurs absolues à l’intérieur de la fenêtre apporte quelque chose après ces contrôles.
+
+**État des travaux.** La recherche dans les modules, configurations et rapports du devoir et du laboratoire a retrouvé les amplitudes au carré, les mémoires de signe, la part baissière, des diagnostics latents et des références à la quarticité. Elle n’a pas identifié cette comparaison de deux Ridge directs sur SPX avec le ratio ci-dessous. Le constat porte sur les fichiers inspectés.
+
+| Lecture | Données, cible et témoin | Conséquence pour cette comparaison |
+|---|---|---|
+| [Ghysels, Santa-Clara et Valkanov, §§1.1, 1.3, 2.2 et tableau 3](https://rady.ucsd.edu/_files/faculty-research/valkanov/predicting-volatility.pdf) | Indice Dow Jones et actions américaines. Prédicteurs aux fréquences quotidienne et cinq minutes. Prévision de volatilité sur une à quatre semaines, comparaison en MSE face à un modèle ARFI de référence. | Les auteurs trouvent une information utile dans les valeurs absolues. Nous construisons un rapport entre moments sur des clôtures quotidiennes. L’article ne mesure pas ce rapport. |
+| [Christensen, Siggaard et Veliyev, §§3, 5 et tableaux 6–7](https://arxiv.org/html/2601.13014v1) | Constituants du DJIA et variances journalières calculées avec des rendements à cinq minutes. L’horizon mensuel vise la moyenne de 22 variances. Les tableaux comparent les MSE relatives dans deux ensembles d’entrées. | L’intérêt des arbres change lorsque les variables changent. Ici, on maintient l’algorithme pour isoler l’apport de la variable. |
+| [Kilic, révision 2026, §§3.1–3.3](https://www.federalreserve.gov/econres/feds/files/2025061r1pap.pdf) | SPX et 40 actions. Volatilité quotidienne issue de données à cinq minutes. La cible à délai 22 est la volatilité d’une seule journée. Les témoins comprennent HAR et ARFIMA. | Y20 moyenne vingt séances clôture à clôture. Les classements empiriques de l’article ne répondent pas à la question du devoir. |
+| [Bollerslev, Patton et Quaedvlieg, §§2.1–2.2, équation 5](https://public.econ.duke.edu/~get/browse/courses/pbc/Readings/BollerslevPattonQuaedvliegJoE2016.pdf) | Variance réalisée à partir de rendements intrajournaliers du S&P 500 et des actions du DJIA. HAR et HARQ, avec une quarticité calculée au cours de chaque séance. | Le ratio proposé mesure la répartition des amplitudes sur plusieurs séances. Les observations nécessaires à la quarticité intrajournalière de HARQ sont absentes. |
+
+**Construction.** Les vingt rendements $r_{t-j}$ vont de la séance $t-19$ à la séance $t$. Ils sont exprimés en décimal. Pour calculer le rendement de $t-19$, il faut aussi la clôture de la séance précédente. En notant $x_j=|r_{t-j}|$, on compare la moyenne arithmétique des amplitudes à leur moyenne quadratique.
+
+$$
+\begin{aligned}
+A_{20,t}
+ &= \frac{\displaystyle \frac{1}{20}\sum_{j=0}^{19}x_j}
+         {\displaystyle \sqrt{\frac{1}{20}\sum_{j=0}^{19}x_j^2}}\\[6pt]
+ &= \frac{\displaystyle\sum_{j=0}^{19}x_j}
+         {\displaystyle\sqrt{20\sum_{j=0}^{19}x_j^2}}.
+\end{aligned}
+$$
+
+Lorsque le dénominateur est positif, la somme des produits croisés donne la première inégalité ci-dessous. Cauchy–Schwarz donne la seconde.
+
+$$
+\sum_{j=0}^{19}x_j^2
+\,\leq\,
+\left(\sum_{j=0}^{19}x_j\right)^2
+\,\leq\,
+20\sum_{j=0}^{19}x_j^2,
+\qquad
+\frac{1}{\sqrt{20}}\leq A_{20,t}\leq 1.
+$$
+
+Un seul mouvement non nul donne la borne basse. Vingt mouvements de même amplitude donnent la borne haute. Dans les deux cas, on peut obtenir la même somme des carrés. Le ratio est sans unité et un changement d’échelle commun aux rendements se simplifie entre le numérateur et le dénominateur. Il ignore l’ordre et le signe des mouvements à l’intérieur de la fenêtre. Un trou ou vingt zéros rendent la variable indisponible. `amplitude_shape` conserve le calendrier complet avant de construire la fenêtre. Si la variable rend une ligne historique inutilisable, le lot s’arrête avant estimation.
+
+**Expérience fixée.** Le témoin est le Ridge direct avec les six entrées H1+VIX. Le modèle enrichi ajoute uniquement $A_{20,t}$. Les deux utilisent la standardisation du train, la cible logarithmique, la pénalité historique `alpha=100` et le même smearing. L’intérêt est d’attribuer l’écart à l’ajout de la variable sous cette procédure. Les coefficients changent parce que chaque modèle s’ajuste avec ses propres colonnes.
+
+Le code vérifie avant le premier ajustement les 61 origines principales, les 1 212 origines quotidiennes et leurs fins de cible, les cinq coupures et les effectifs par rapport à l’attestation. Les deux modèles reçoivent le même tableau d’apprentissage par année. Le reçu historique n’atteste pas chaque clé d’apprentissage. Le nouveau lot produira donc ses propres empreintes d’apprentissage et ajustera de nouveau le témoin et le modèle enrichi sur ces lignes, soit **dix Ridge**. Le VIX recalibré est calculé par facteur scalaire sur le même train. Les agrégats du Ridge témoin et du VIX recalibré doivent concorder avec les résultats historiques selon les tolérances de reproduction avant que le lanceur émette la comparaison.
+
+**Lecture des résultats.** L’écart principal est la QLIKE du Ridge témoin moins celle du Ridge enrichi sur les 61 origines. Une moyenne positive favorise l’ajout sur ces dates. L’intervalle descriptif circulaire réutilise la taille de bloc et la graine historiques. Un intervalle qui traverse zéro laisse le gain moyen incertain. Un changement de signe au retrait d’une année indique une dépendance à cette année. La MAE, la RMSE, le VIX recalibré et la grille quotidienne complètent la lecture. Ils ne remplacent pas le contraste principal. La période a déjà été inspectée.
+
+**État du lot.** Les bornes, la causalité, l’absence de compression, l’égalité des lignes et l’ajustement des deux Ridge ont été contrôlés sur des cas algébriques. L’autorisation couvrant la nouvelle comparaison reste à établir. Il n’existe aucun score de marché de cette extension. Quand l’usage des trois fichiers est autorisé, préparer le reçu local avec `scope` égal à `spx_amplitude_shape_educational_ml`, la référence écrite dans `permission_reference` et les trois `sha256` originaux. Le reçu, les dates défavorables du nouveau lot et les résultats détaillés restent locaux. [Contrat des données](data/README.md)
+
+```bash
+mkdir -p results/runs
+python run.py --amplitudes --donnees data/raw --autorisation data/licencie/amplitudes.json \
+  > results/runs/amplitudes.json
+```
+
 ## 17. Où regarder le code et préparer le rendu
 
 | Fichier | Calcul / preuve |
@@ -774,6 +827,8 @@ Les poids $w_i$ augmentent pour les cibles grandes relativement à la prévision
 | [garch.py](src/volatility_ml/garch.py) et [pipeline.py](src/volatility_ml/pipeline.py) | Estimation, filtrage, sélection 2019–2021, prévisions annuelles et écarts appariés |
 | [licensed_data.py](src/course_research/licensed_data.py) et [curve.py](src/course_research/curve.py) | Contrat institutionnel de la courbe et préparation de la comparaison. Aucun résultat de marché nouveau |
 | [qlike_ridge.py](src/course_research/qlike_ridge.py) | Estimation QLIKE log-linéaire régularisée. Noyau validé sur cas algébriques, hors du lot historique |
+| [amplitude_shape.py](src/course_research/amplitude_shape.py) et [ses tests](tests/test_amplitude_shape.py) | Ratio d’amplitude, preuve d’appariement avant les fits, comparaison et sensibilité |
+| [reporting.py](src/course_research/reporting.py) | Libellés de modèles et ordre de soustraction dans le notebook et le PDF |
 | [Tests](tests) | Conventions temporelles, positivité, références numériques, contrôles d’acquisition et des empreintes |
 | [Résultats](results/historique.json) et [figures](results/figures/historiques) | Archives agrégées de la capture initiale. Les pages, notebooks et scripts antérieurs restent dans le tag |
 
@@ -785,4 +840,6 @@ La remise demande un transfert par le groupe vers le [fork officiel](https://git
 **Vérification de la consolidation du commit 21a1e47.** Les tests de la version initiale ont été exécutés avant archivage. Les 48 contrôles actifs de la version consolidée ont réussi. Les six cellules de code du notebook ont été exécutées dans des noyaux propres, avec la capture reconnue localement et dans une copie sans les fichiers de marché. Les dix diapositives ont été rendues puis inspectées. Ces vérifications concernent le parcours d’archives et les contrats de code. Le recalcul financier n’a pas été relancé dans cette révision.
 
 
-**Vérification de cette révision.** Les 54 tests passent depuis une copie propre sans les CSV. Les six cellules de code s’exécutent en consultation. Le parcours d’affichage du recalcul a été exercé avec une doublure issue des agrégats historiques. Aucun apprentissage ni téléchargement n’a été relancé. Les dix diapositives du PDF ont été rendues et inspectées.
+**Vérification de la consolidation du commit d361bae.** Les 54 tests ont réussi depuis une copie propre sans les CSV. Le parcours d’affichage du recalcul a été exercé avec une doublure issue des agrégats historiques.
+
+**Vérification de la comparaison des amplitudes.** Les 68 tests réussissent depuis une copie sans les fichiers de marché. Le noyau Jupyter Conda distinct exécute les 13 cellules de code et produit sept graphiques en consultation, avec l’attestation de dates absente, puis avec une doublure du recalcul alimentée par les agrégats historiques. Le test d’estimation de la nouvelle comparaison ajuste réellement des Ridge sur un tableau algébrique. Le lanceur refuse le nouvel entraînement en l’absence du reçu. Les dix diapositives ont été rendues et inspectées. Aucun score de marché n’a été calculé pendant cette révision.

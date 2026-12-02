@@ -44,3 +44,15 @@ def test_permission_hash_mismatch_rejected(tmp_path):
     p.write_text(json.dumps({"scope": entry.SCOPE, "permission_reference": "unit-test only", "sha256": fingerprint}))
     with pytest.raises(ValueError, match="capture d'origine"):
         entry._permission(p)
+
+
+def test_amplitude_study_rejects_a_historical_only_permission(monkeypatch, tmp_path):
+    receipt = tmp_path / "receipt.json"
+    receipt.write_text(json.dumps({
+        "scope": entry.SCOPE,
+        "permission_reference": "unit-test only",
+        "sha256": entry.archived()["provenance"]["frozen"]["raw"],
+    }))
+    monkeypatch.setattr(entry, "_verified_panel", lambda *args, **kwargs: pytest.fail("Lecture prématurée"))
+    with pytest.raises(ValueError, match="spx_amplitude_shape_educational_ml"):
+        entry.amplitude_comparison(tmp_path, permission=receipt)

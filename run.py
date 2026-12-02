@@ -12,8 +12,9 @@ from threadpoolctl import threadpool_info, threadpool_limits
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from course_research.evidence import check_reproduction, explain_origin, key_proof
+from course_research.evidence import aggregate_differences, check_reproduction, explain_origin, key_proof
 from course_research.licensed_data import _download, _institution_url, load_licensed
+from course_research.reporting import PAIRED_MODELS
 from volatility_ml.data import H1, RAW, VIX, digest, load, make_panel
 from volatility_ml.models import qlike
 from volatility_ml.pipeline import circular_interval, predict_folds, select, summarize
@@ -48,12 +49,12 @@ def capture_status(directory=None):
     return {"status": "CAPTURE_ORIGINALE_INDISPONIBLE", "details": checked}
 
 
-def _permission(path):
+def _permission(path, *, scope=SCOPE):
     if path is None:
         raise ValueError("Fournir le reçu institutionnel documentant le droit d'utiliser les trois séries.")
     permit = json.loads(Path(path).read_text())
-    if not isinstance(permit, dict) or permit.get("scope") != SCOPE:
-        raise ValueError(f"Le reçu doit couvrir {SCOPE}.")
+    if not isinstance(permit, dict) or permit.get("scope") != scope:
+        raise ValueError(f"Le reçu doit couvrir {scope}.")
     if not isinstance(permit.get("permission_reference"), str) or not permit["permission_reference"].strip():
         raise ValueError("Le reçu doit identifier la référence de l'autorisation écrite.")
     if permit.get("sha256") != archived()["provenance"]["frozen"]["raw"]:
@@ -105,11 +106,8 @@ def archived_keys(history):
 
 def paired_diagnostics(main, cfg, summary):
     results = {}
-    models = {
-        "VIX_increment": ("ridge_h1", "ridge_h1_vix"),
-        "Ridge_direct_vs_VIX_calibrated": ("vix_calibrated", "ridge_direct_h1_vix"),
-    }
-    for key, (baseline, challenger) in models.items():
+    for key in ("VIX_increment", "Ridge_direct_vs_VIX_calibrated"):
+        baseline, challenger = PAIRED_MODELS[key]
         difference = qlike(main.y, main[baseline]) - qlike(main.y, main[challenger])
         interval = summary["primary_interval"] if key == "VIX_increment" else circular_interval(
             difference, cfg["bootstrap_block"], cfg["bootstrap_draws"], cfg["seed"]
@@ -124,16 +122,13 @@ def paired_diagnostics(main, cfg, summary):
     return results
 
 
-def reproduction(directory=None, *, permission=None, acquire=False, show_row_values=False):
-    """Recompute the original benchmark only under the documented data permission."""
-    permit = _permission(permission)
-    history = archived()
-    key_receipt = archived_keys(history)
+def _verified_panel(directory, history, *, urls=None, acquire=False):
+    """Load the historical calendar and panel after the caller validates permission."""
     status = capture_status(directory)
     if status["status"] != "CAPTURE_ORIGINALE_VERIFIEE" and acquire:
         if directory is None:
             raise ValueError("L'acquisition exige un répertoire de destination explicite.")
-        _acquire_exact(directory, permit.get("urls"))
+        _acquire_exact(directory, urls)
         status = capture_status(directory)
     if status["status"] != "CAPTURE_ORIGINALE_VERIFIEE":
         raise FileNotFoundError("Les trois fichiers locaux ne correspondent pas aux empreintes originales.")
@@ -144,7 +139,15 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
     prices, audit = load(status["directory"], cfg["end"])
     if audit != history["input_audit"]:
         raise ValueError("Contrat de données différent de l’archive.")
-    panel = make_panel(prices, cfg)
+    return make_panel(prices, cfg), cfg, audit
+
+
+def reproduction(directory=None, *, permission=None, acquire=False, show_row_values=False):
+    """Recompute the original benchmark only under the documented data permission."""
+    permit = _permission(permission)
+    history = archived()
+    key_receipt = archived_keys(history)
+    panel, cfg, audit = _verified_panel(directory, history, urls=permit.get("urls"), acquire=acquire)
     with threadpool_limits(limits=1):
         chosen = select(cfg, panel)
         if chosen["selected"] != history["selected"]:
@@ -175,17 +178,44 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
     return result
 
 
+def amplitude_comparison(directory=None, *, permission=None):
+    """Run the separately authorised exploratory comparison on the original capture."""
+    from course_research import amplitude_shape as study
+
+    _permission(permission, scope=study.SCOPE)
+    history = archived()
+    key_receipt = archived_keys(history)
+    if not key_receipt or study.ALPHA != history["selected"]["ridge"]:
+        raise ValueError("Attestation des clés ou réglage Ridge historique indisponible.")
+    panel, cfg, _ = _verified_panel(directory, history)
+    with threadpool_limits(limits=1):
+        comparison = study.compare_amplitude_shape(panel, cfg, key_receipt)
+    for sample in ("main_metrics", "daily_metrics"):
+        for name in (study.BASELINE, study.EXTERNAL):
+            drift = aggregate_differences(history["main"][sample][name], comparison[sample][name], name)
+            if drift:
+                raise ValueError(f"Référence recalculée différente de l’archive ({sample}): {', '.join(drift)}")
+    return {
+        "mode": "COMPARAISON_AMPLITUDES_EXPLORATOIRE",
+        "configuration_sha256": history["provenance"]["frozen"]["config"],
+        "module_sha256": digest(Path(study.__file__)),
+        "comparison": comparison,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--donnees", type=Path)
-    parser.add_argument("--courbe", type=Path, help="Manifest of an authorised five-maturity SPX capture.")
-    parser.add_argument("--recalculer", action="store_true")
-    parser.add_argument("--autorisation", type=Path)
-    parser.add_argument("--acquerir", action="store_true", help="Acquire the exact authorised institutional files.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--courbe", type=Path, help="Manifeste SPX et cinq maturités sous autorisation.")
+    modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
+    modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
+    parser.add_argument("--donnees", type=Path, help="Dossier local des trois fichiers d’origine.")
+    parser.add_argument("--autorisation", type=Path, help="Reçu d’usage correspondant au mode demandé.")
+    parser.add_argument("--acquerir", action="store_true", help="Acquérir les fichiers institutionnels autorisés.")
     args = parser.parse_args()
     if args.courbe:
-        if args.recalculer or args.autorisation or args.donnees:
-            parser.error("--courbe et la reproduction historique sont deux parcours distincts")
+        if args.autorisation or args.donnees:
+            parser.error("--courbe lit l’autorisation et les données dans son manifeste")
         from course_research.curve import compare_curve
 
         cfg = curve_protocol()
@@ -197,11 +227,18 @@ def main():
         return
     if args.acquerir and not args.recalculer:
         parser.error("--acquerir exige --recalculer et --autorisation")
-    if args.recalculer:
+    if args.amplitudes:
+        try:
+            result = amplitude_comparison(args.donnees, permission=args.autorisation)
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Comparaison des amplitudes interrompue. {error}\n")
+    elif args.recalculer:
         result = reproduction(args.donnees, permission=args.autorisation, acquire=args.acquerir)
         result = {"mode": result["mode"], "verification": result["verification"],
                   "runtime": result["runtime"], "evaluation": result["evaluation"]["main_metrics"]}
     else:
+        if args.autorisation:
+            parser.error("--autorisation exige --recalculer ou --amplitudes")
         hist = archived()
         result = {"mode": "RESULTATS_HISTORIQUES_ARCHIVES", "data": capture_status(args.donnees),
                   "main_qlike": {k:m["QLIKE"] for k, m in hist["main"]["main_metrics"].items()}}

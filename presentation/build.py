@@ -15,6 +15,7 @@ from reportlab.platypus import Paragraph
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from course_research.evidence import stability
+from course_research.reporting import MODEL_LABELS, PAIRED_MODELS, subtraction_label
 RESULTS = ROOT / "results"
 HISTORY = RESULTS / "historique.json"
 KEYS = RESULTS / "cles_historiques.json"
@@ -120,7 +121,7 @@ class Deck:
         self.c.save()
 
 
-def draw_uncertainty(deck, paired):
+def draw_uncertainty(deck, paired, block):
     """Plot the two appariements on the same axis using the registered block size."""
     x_left, x_right = 50, 610
     low, high = -.025, .035
@@ -130,14 +131,12 @@ def draw_uncertainty(deck, paired):
             raise ValueError("Écart archivé hors des bornes du graphique.")
         return x_left + (value - low) / (high - low) * (x_right - x_left)
 
-    keys = (
-        ("VIX_increment", "Ridge hybride sans VIX − avec VIX"),
-        ("Ridge_direct_vs_VIX_calibrated", "VIX recalibré − Ridge direct avec VIX"),
-    )
-    for y, (key, label) in zip((216, 328), keys):
+    keys = ("VIX_increment", "Ridge_direct_vs_VIX_calibrated")
+    for y, key in zip((216, 328), keys):
         row = paired[key]
-        lower, upper = [position(value) for value in row["intervals"]["3"]]
+        lower, upper = [position(value) for value in row["intervals"][str(block)]]
         point = position(row["mean"])
+        label = subtraction_label(*PAIRED_MODELS[key])
         deck.text(x_left, y - 41, label, 15, width=565, bold=True)
         color = ACCENT if lower > position(0) else MUTED
         deck.line(position(0), y - 16, position(0), MUTED, .8, bottom=y + 12)
@@ -188,18 +187,9 @@ def draw_autocorrelations(deck, autocorrelations):
 
 def draw_benchmarks(deck, metrics):
     """Rank the selected methods by QLIKE and display their annualized MAE."""
-    labels = {
-        "ewma": "EWMA brute",
-        "garch": "GARCH(1,1)",
-        "vix_calibrated": "VIX recalibré seul",
-        "ridge_h1": "Ridge hybride sans VIX",
-        "ridge_h1_vix": "Ridge hybride avec VIX",
-        "ridge_direct_h1_vix": "Ridge direct avec VIX",
-        "ols_h1_vix": "OLS hybride avec VIX",
-        "rf_h1_vix": "Forêt hybride avec VIX",
-        "hgb_h1_vix": "Boosting hybride avec VIX",
-    }
-    keys = sorted(labels, key=lambda key: metrics[key]["QLIKE"])
+    methods = ("ewma", "garch", "vix_calibrated", "ridge_h1", "ridge_h1_vix",
+               "ridge_direct_h1_vix", "ols_h1_vix", "rf_h1_vix", "hgb_h1_vix")
+    keys = sorted(methods, key=lambda key: metrics[key]["QLIKE"])
     x_left, x_right, high = 322, 701, .32
     deck.text(50, 119, "Méthode", 14, width=235, bold=True)
     deck.text(x_left, 119, "QLIKE moyenne", 14, width=290, bold=True)
@@ -215,7 +205,7 @@ def draw_benchmarks(deck, metrics):
             raise ValueError("QLIKE archivée hors des bornes du graphique.")
         emphasis = key in ("ridge_h1", "ridge_h1_vix")
         benchmark = key in ("vix_calibrated", "garch")
-        deck.text(50, y, labels[key], 15, width=265, bold=emphasis or benchmark)
+        deck.text(50, y, MODEL_LABELS[key], 15, width=265, bold=emphasis or benchmark)
         end = x_left + value / high * (x_right - x_left)
         color = ACCENT if emphasis else INK if benchmark else MUTED
         deck.rect(x_left, y + 6, end - x_left, 9, color)
@@ -320,7 +310,9 @@ def main():
         ],
         [245, 359, 256], top=112, step=42, size=13.5,
     )
-    d.text(50, 328, "Première origine archivée", 14, width=360, bold=True)
+    window_start, _, window_end = calendar["retours_20"].partition(" → ")
+    d.text(50, 328, f"Vingt rendements passés du {session(window_start)} au {session(window_end)}",
+           15, width=860, bold=True)
     d.line(50, 379, 343, MUTED, 1.5)
     d.line(343, 379, 909, ACCENT, 1.5)
     for x, title, value, color in (
@@ -333,11 +325,11 @@ def main():
         label_x = x - 264 if right else x
         d.text(label_x, 390, title, 13, color=color, width=264, bold=True, right=right)
         d.text(label_x, 412, session(value), 16, color=INK, width=264, right=right)
-    d.text(50, 455, f"Y20 est la moyenne des vingt carrés de rendements du {session(calendar['cible_debut'])} au "
+    d.text(50, 455, f"La cible moyenne les vingt carrés de rendements du {session(calendar['cible_debut'])} au "
            f"{session(calendar['cible_fin'])}.", 15, width=861)
     d.end("Source : attestation des clés historiques. Les dates indiquent des séances et documentent la chronologie du calcul.")
 
-    d.start("Modèles", "Le Ridge direct et l’hybride partagent leurs entrées")
+    d.start("Modèles", "Ce qu’apprennent OLS, Ridge et les arbres")
     for x, heading, target, forecast in (
         (50, "Ridge direct", "Apprend log(Y20)", "Prévision = correction × exp(valeur apprise)"),
         (493, "Ridge hybride", "Apprend log(Y20 / EWMA)", "Prévision = EWMA × correction × exp(valeur apprise)"),
@@ -346,12 +338,12 @@ def main():
         d.text(x + 16, 131, heading, 18, width=384, bold=True)
         d.text(x + 16, 169, target, 17, width=384)
         d.text(x + 16, 218, forecast, 15, width=384, color=ACCENT, bold=True)
-    d.text(50, 287, "Ridge minimise l’erreur quadratique sur le log et pénalise les grands coefficients.", 16, width=861)
+    d.text(50, 287, "La perte d’apprentissage est quadratique sur l’échelle logarithmique.", 16, width=861)
     d.line(50, 323, 910)
     for x, title, body in (
-        (50, "Prix seuls", "RV20, EWMA et GARCH décrivent la persistance. GARCH estime aussi un niveau de long terme."),
-        (348, "Options seules", "Le VIX recalibré ajuste un seul facteur sur l’apprentissage. Il teste la valeur du modèle complet."),
-        (646, "Autres modèles ML", "OLS sert de référence linéaire. Forêt et boosting apprennent par arbres."),
+        (50, "OLS", "Ajuste une combinaison linéaire des variables en minimisant les carrés des erreurs."),
+        (348, "Ridge", f"Freine les grands coefficients. La validation retient une pénalité de {history['selected']['ridge']}."),
+        (646, "Forêt et boosting", "La forêt moyenne des arbres. Le boosting ajoute des arbres qui corrigent la prévision."),
     ):
         d.note(x, 344, title, body, width=264)
     d.end("Même correction de niveau sur l’apprentissage seul. Autres modèles et réglages détaillés dans le notebook.")
@@ -378,19 +370,22 @@ def main():
     d.text(50, 468, "Une valeur plus basse est favorable. La forêt minimise l’erreur absolue annualisée.", 14, bold=True)
     d.end(f"Pseudo-test 2022-2026, {main['n_main']} dates communes. Neuf des quinze méthodes de l’archive du projet.")
 
-    d.start("Discussion", "L’apport du VIX dépend du modèle de référence")
-    draw_uncertainty(d, paired)
+    d.start("Discussion", "Le VIX aide le Ridge hybride sur 61 origines")
+    block = history["forecast_design"]["bootstrap_block"]
+    draw_uncertainty(d, paired, block)
     vix = paired["VIX_increment"]
-    d.note(655, 150, "Même Ridge, avec VIX",
+    d.note(655, 150, "Comparaison principale",
            f"Le VIX améliore la QLIKE moyenne sur ce pseudo-test et gagne sur {vix['positive']} des {vix['n']} dates.", 245)
     d.note(655, 295, "Face au VIX recalibré",
            "Pour le Ridge direct, l’intervalle du gain comprend zéro. Le classement moyen laisse place à l’incertitude.", 245)
-    d.end("Intervalles descriptifs à 95 %, bootstrap circulaire apparié par blocs de trois origines.")
+    d.end(f"Intervalles descriptifs à 95 %, bootstrap circulaire apparié par blocs de {block} origines.")
 
     d.start("Stabilité", "Le gain de la mémoire signée dépend de 2025")
     sensitivity = stability(main, paired["Ridge_direct_vs_VIX_calibrated"]["yearly"])
     d.text(50, 127, "Gain moyen après retrait d’une année", 15, width=555, bold=True)
     scenarios = [dict(annee="Aucune", **sensitivity["full"]), *sensitivity["without_year"]]
+    without_2025 = next(i for i, row in enumerate(scenarios, start=1) if row["annee"] == "2025")
+    d.rect(50, 163 + 36 * without_2025 - 8, 556, 36, PAPER)
     d.table(
         ["Année ôtée", "Dates", "VIX ajouté", "Mémoire signée", "Direct vs VIX recalib."],
         [[row["annee"], str(row["n"]),
@@ -399,7 +394,7 @@ def main():
         [110, 63, 107, 125, 151], top=163, step=36, size=14, numeric=True,
     )
     draw_regimes(d, main["primary_by_regime"])
-    d.text(50, 439, "L’ajout du VIX garde un gain moyen dans les cinq retraits.", 14, width=557, bold=True)
+    d.text(50, 439, "Sans 2025, le gain de la mémoire signée devient négatif.", 14, width=557, bold=True)
     d.text(50, 467, "Gain positif : QLIKE plus faible pour le modèle comparé.", 12, width=557, color=MUTED)
     d.end("Pseudo-test SPX 2022-2026. Diagnostic descriptif issu des moyennes appariées archivées.")
 
@@ -407,7 +402,7 @@ def main():
     for top, heading, body in (
         (137, "Signal sur SPX", "Le VIX aide le Ridge hybride. GARCH améliore la QLIKE moyenne face à EWMA et perd sur davantage de dates."),
         (230, "Référence exigeante", "Le VIX recalibré reste proche du Ridge direct. L’intervalle de leur écart laisse les deux classements possibles."),
-        (323, "Question ouverte", "La pente de la courbe implicite reste une hypothèse à tester après vérification des données et des droits d’usage."),
+        (323, "Question ouverte", "À amplitude égale, la répartition des mouvements aide-t-elle à prévoir Y20 ? La comparaison est préparée."),
     ):
         d.text(50, top, heading, 16, width=220, color=AQUA, bold=True)
         d.text(285, top - 4, body, 19, width=603, color=white)

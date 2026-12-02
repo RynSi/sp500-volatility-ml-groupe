@@ -6,22 +6,31 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 
 **La question** est de savoir si les variables construites à partir des prix et du marché des options améliorent une prévision de risque face à des références simples. Le projet utilise le S&P 500 **SPX**, dont le VIX est construit à partir des options. La cible mesure la moyenne des carrés des vingt rendements quotidiens qui suivent la prévision.
 
-## Lire et exécuter
+## Consulter le projet
 
-- **[projet.ipynb](projet.ipynb)** suit les données, les variables, l’apprentissage et les résultats jusqu’à leur interprétation. Lancer toutes les cellules ouvre l’expérience réelle archivée. Le cahier vérifie l’empreinte des fichiers s’ils sont disponibles localement. Un recalcul intégral nécessite le reçu institutionnel et la capture correspondante. Il affiche son propre statut de rapprochement à l’archive.
-- **[COURS_PROJET.md](COURS_PROJET.md)** réunit les maths, les choix, la littérature et la procédure de reproduction.
-- **[Présentation](presentation/SP500_volatilite_ML.pdf)** et [oral à quatre](presentation/ORAL_ET_QUESTIONS.md).
-- **[Code Python](src)** · [Tests](tests) · [Données et droits](data/README.md) · [Résultats et figures](results).
+- [Notebook](projet.ipynb) pour suivre une date depuis les données jusqu’à la perte.
+- [Cours](COURS_PROJET.md) pour les formules, les choix scientifiques et les articles lus.
+- [Dix diapositives](presentation/SP500_volatilite_ML.pdf) et [notes d’oral](presentation/ORAL_ET_QUESTIONS.md) pour préparer la présentation.
+
+## Exécuter le parcours d’archives
+
+Depuis la racine du dépôt, dans un environnement Python avec les dépendances du projet.
 
 ```bash
 python -m pip install -r requirements.txt
 python run.py
-python -m pytest -o pythonpath=src -q
 ```
 
-Le parcours par défaut lit les résultats de la **même capture SPX/VIX** que l’expérience originale. Dans le dossier de travail, les trois fichiers ont été retrouvés à l’identique. Un clone contient les preuves agrégées. Le [cours §13](COURS_PROJET.md#13-actif-données-permissions-et-reproduction) précise comment raccorder le même jeu de données et, avec les droits nécessaires, acquérir l’archive exacte depuis une institution. La reproduction Conda/OpenBLAS a été vérifiée historiquement. Aucune source alternative, aucun prix fabriqué et aucun ETF de substitution ne sont utilisés par le notebook.
+Ouvrir ensuite le notebook avec cet interpréteur et exécuter toutes ses cellules. Ses tableaux et graphiques par défaut proviennent des agrégats de l’expérience SPX/VIX. Les fichiers source sont facultatifs pour cette consultation.
 
-Pour suivre le calcul dans le notebook, ouvrir le cahier depuis la racine du dépôt et sélectionner l’interpréteur Python qui possède les dépendances. Les cellules déroulent la construction de la cible, la sélection, la chronologie et les comparaisons. Les tableaux et graphiques construits à partir des agrégats portent la mention archive. Le parcours de recalcul s’active uniquement avec l’autorisation décrite dans [le contrat des données](data/README.md).
+## Vérifier le code et les preuves
+
+```bash
+python -m pytest -o pythonpath=src -q
+python run.py --donnees data/raw
+```
+
+La deuxième commande compare les empreintes des trois fichiers et consulte les résultats archivés. Pour reproduire les entraînements, utiliser la capture d’origine et le reçu d’usage décrit dans le [contrat des données](data/README.md). Le [cours §13](COURS_PROJET.md#13-actif-données-permissions-et-reproduction) explique la reproduction historique sous Conda/OpenBLAS et les limites de la configuration pip/Accelerate.
 
 ## Résultat à défendre
 
@@ -29,7 +38,7 @@ Sur 61 origines 2022–2026, le VIX améliore le Ridge hybride de **0,231940 à 
 
 Le gain de la mémoire signée dépend de 2025. Le [cours §10.5](COURS_PROJET.md#105-stabilité-annuelle-et-retrait-dune-année-à-tour-de-rôle) et la diapositive 9 montrent les résultats après le retrait de chaque année.
 
-Le [cours §16.1](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) détaille un estimateur exploratoire qui apprend directement sous QLIKE. Il est validé sur des cas algébriques uniquement. Son intérêt sur le marché reste une question distincte.
+Le [cours §16.2](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) documente la nouvelle comparaison, qui ajoute une seule variable mesurant la répartition des mouvements. Le code est testé sur des cas algébriques. L’autorisation couvrant ce nouvel entraînement reste à obtenir. Le [cours §16.1](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) décrit séparément l’estimateur d’apprentissage direct sous QLIKE.
 
 ## Travailler à quatre et préparer la remise
 
