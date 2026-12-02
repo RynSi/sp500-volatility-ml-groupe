@@ -1,6 +1,6 @@
 # Comprendre et défendre l’expérience de prévision du risque S&P 500
 
-Guide pédagogique du 1 décembre 2026. Les nombres proviennent des résultats locaux archivés ; la rédaction de ce guide n’a effectué aucun nouveau calcul, entraînement ou test. Le guide distingue le protocole principal, son extension de développement et les corrections documentées par l’audit scientifique.
+Version consolidée du 2 décembre 2026. Les résultats financiers publiés ici viennent de la même capture de marché que le projet initial. La courbe implicite à plusieurs maturités reste un protocole de recherche préparé.
 
 ## 1. La question financière exacte
 
@@ -33,12 +33,12 @@ $$
 r_t=\log\!\left(\frac{C_t}{C_{t-1}}\right).
 $$
 
-Par exemple, passer de 100 à 101 donne un rendement simple de 1 %, et un rendement logarithmique de log(1,01), légèrement inférieur à 0,01. Les logarithmes permettent d’additionner les rendements de plusieurs périodes pour retrouver le logarithme du rapport des prix. Le modèle ne confond cependant pas le carré de cette somme avec la somme des carrés.
+Les logarithmes permettent d’additionner les rendements de plusieurs périodes pour retrouver le logarithme du rapport des prix. Le modèle distingue le carré de cette somme de la somme des carrés.
 
 La cible est :
 
 $$
-Y_t=\frac1{20}\sum_{h=1}^{20}r_{t+h}^{,2}.
+Y_t=\frac1{20}\sum_{h=1}^{20}r_{t+h}^{\,2}.
 $$
 
 Le rendement de t n’entre pas dans cette cible. Le premier est celui entre C_t et C_(t+1) ; le dernier est celui entre C_(t+19) et C_(t+20). Il faut donc **vingt et une clôtures** pour construire vingt rendements. La date de maturité du label est la vingtième séance après l’origine.
@@ -46,8 +46,8 @@ Le rendement de t n’entre pas dans cette cible. Le premier est celui entre C_t
 Ce n’est pas une variance empirique centrée. En notant la moyenne des vingt rendements r̄, on obtient :
 
 $$
-\frac1{20}\sum_{h=1}^{20}r_{t+h}^{,2}
-=\frac1{20}\sum_{h=1}^{20}(r_{t+h}-\bar r)^2+\bar r^{,2}.
+\frac1{20}\sum_{h=1}^{20}r_{t+h}^{\,2}
+=\frac1{20}\sum_{h=1}^{20}(r_{t+h}-\bar r)^2+\bar r^{\,2}.
 $$
 
 Pour le démontrer, développer le carré de r−r̄, puis utiliser la somme des écarts à la moyenne, qui vaut zéro. La cible contient donc aussi le carré de la moyenne réalisée. Au niveau conditionnel, le même principe donne E[r²|information] = Var(r|information) + E[r|information]².
@@ -60,11 +60,11 @@ $$
 
 Le facteur 252 est une convention de séances par année. Cette transformation sert à lire l’ordre de grandeur ; elle ne transforme pas Y_t en volatilité latente exactement observée. La variance du rendement cumulé sur vingt séances ferait intervenir les covariances entre rendements, si elles ne sont pas nulles.
 
-**Lien avec le code.** [data.py](../src/volatility_ml/data.py), fonction `make_panel`, calcule les rendements, les variables, `label_end` et `y`. La moyenne mobile de carrés décalée de vingt lignes correspond à la formule strictement future sur le calendrier conservé.
+**Lien avec le code.** [data.py](src/volatility_ml/data.py), fonction `make_panel`, calcule les rendements, les variables, `label_end` et `y`. La moyenne mobile de carrés décalée de vingt lignes correspond à la formule strictement future sur le calendrier conservé.
 
 ## 3. Données observées et transformations construites
 
-Les détails de provenance sont dans [data/README.md](../data/README.md). L’audit d’entrée du résultat principal constate **2 512 séances**, du **1 décembre 2016 au 30 novembre 2026**.
+La capture granulée reste locale. Ses empreintes sont dans [historique.json](results/historique.json). L’audit d’entrée du résultat principal constate **2 512 séances**, du **1 décembre 2016 au 30 novembre 2026**.
 
 | Série observée | Source et colonne | Convention et utilisation |
 |---|---|---|
@@ -81,7 +81,7 @@ Une date de séance n’est pas une preuve d’heure de réception. Le marché a
 
 Les niveaux SPX et VIX sont les observations. Les rendements, Y20, EWMA, parts baissières et mémoires sont des transformations reconstruites. Les coefficients, facteurs de niveau, arbres et paramètres GARCH sont estimés. Les fenêtres, le retard, les grilles et le calendrier de réestimation sont des choix de protocole. Cette distinction empêche de présenter un paramètre appris comme une donnée directement observée.
 
-**Code.** [download_data.py](../scripts/download_data.py) acquiert une capture sans écraser un dossier existant. [data.py](../src/volatility_ml/data.py), fonctions `read_series` et `load`, vérifie les dates, les séances et le rapprochement VIX. Les sources et limites ne disparaissent pas lorsque ces contrôles passent.
+**Code.** [run.py](run.py) compare les empreintes des trois fichiers avant toute lecture d’apprentissage. [data.py](src/volatility_ml/data.py), fonctions `read_series` et `load`, contrôle les dates, les séances et le rapprochement VIX. Voir §13 pour la procédure autorisée.
 
 ## 4. Pourquoi ces variables explicatives ?
 
@@ -92,7 +92,7 @@ Une **feature** est une colonne d’entrée ; un modèle est la règle qui appre
 Pour m dans {5,20,60} :
 
 $$
-RV_{m,t}=\frac1m\sum_{k=0}^{m-1}r_{t-k}^{,2},
+RV_{m,t}=\frac1m\sum_{k=0}^{m-1}r_{t-k}^{\,2},
 \qquad x_{m,t}=\log RV_{m,t}.
 $$
 
@@ -105,8 +105,8 @@ Le projet nomme **H0** ce paquet de trois log-amplitudes. Il reprend l’idée d
 ### 4.2 Fraction de l’énergie provenant des baisses : downside20
 
 $$
-D_t=\frac{\sum_{k=0}^{19}r_{t-k}^{,2}\mathbf1_{\{r_{t-k}<0\}}}
-{\sum_{k=0}^{19}r_{t-k}^{,2}}.
+D_t=\frac{\sum_{k=0}^{19}r_{t-k}^{\,2}\mathbf1_{\{r_{t-k}<0\}}}
+{\sum_{k=0}^{19}r_{t-k}^{\,2}}.
 $$
 
 Le numérateur est une sous-somme de termes positifs du dénominateur, donc D est entre 0 et 1 lorsque le total est positif. D décrit une **part de carrés**, pas la proportion de journées négatives. Une baisse de 4 % peut peser davantage que plusieurs petites hausses. À énergie totale égale, une histoire dominée par les baisses peut être associée à un risque futur différent ; le modèle teste cette hypothèse, il n’identifie pas un mécanisme causal de levier ou de ventes contraintes.
@@ -146,7 +146,7 @@ Le VIX provient de prix d’options sur le même indice. Il peut refléter des a
 
 Deux références sont indispensables : VIX transformé brut et VIX transformé **recalibré sur le passé**. Le second contrôle empêche de créditer un modèle compliqué d’un gain qu’un simple ajustement de niveau apporte déjà. La comparaison H1/H1+VIX isole l’ajout de cette information à un estimateur commun, et non sa causalité économique.
 
-Le [dictionnaire](../research/FEATURE_DICTIONARY.md) et le [registre des hypothèses](../research/FEATURE_RESEARCH_REGISTRY.md) détaillent aussi les alternatives réservées : OHLC, maturités implicites, PCA et modèles plus complexes. Elles ne sont pas considérées comme exécutées.
+La section 15 explique la comparaison de maturités et la PCA préparées. Les mesures d’ouverture et d’extrêmes resteraient réservées à une série OHLC dont la provenance et le sous-jacent sont établis.
 
 ## 5. Hypothèses : ce que le modèle suppose réellement
 
@@ -154,7 +154,7 @@ Les références EWMA et GARCH supposent une moyenne conditionnelle des rendemen
 
 Les régressions supposent qu’une relation estimée dans le passé reste assez utile pendant l’année suivante. La réestimation annuelle permet une évolution des coefficients ; elle ne garantit pas l’absence de rupture pendant l’année. Le smearing global suppose qu’une correction résiduelle commune constitue une approximation raisonnable du passage log→niveau.
 
-Les diagnostics de développement du fichier [export de l’audit dans resultats_groupe.json](resultats_groupe.json) ne permettent pas d’affirmer que les rendements sont indépendants : Ljung–Box à dix retards rejette l’absence de corrélation sur les rendements et leurs carrés selon son approximation classique ; ARCH-LM relève une dynamique des carrés après retrait d’une moyenne constante. Le développement comprend 1 200 lignes, un skew de −1,1402 et un excès de kurtosis de 21,5066. Ces observations motivent la prudence sur les queues et les approximations asymptotiques. Une p-valeur stockée à 0,0 pour les carrés signifie ici une limite de représentation numérique, pas une probabilité mathématiquement nulle.
+Les diagnostics de développement du fichier [export de l’audit dans results/historique.json](results/historique.json) ne permettent pas d’affirmer que les rendements sont indépendants : Ljung–Box à dix retards rejette l’absence de corrélation sur les rendements et leurs carrés selon son approximation classique ; ARCH-LM relève une dynamique des carrés après retrait d’une moyenne constante. Le développement comprend 1 200 lignes, un skew de −1,1402 et un excès de kurtosis de 21,5066. Ces observations motivent la prudence sur les queues et les approximations asymptotiques. Une p-valeur stockée à 0,0 pour les carrés signifie ici une limite de représentation numérique, pas une probabilité mathématiquement nulle.
 
 Ces diagnostics sont exploratoires. Ils ne prouvent ni le mécanisme générateur exact, ni la validité d’un modèle gaussien, ni la supériorité prédictive d’un algorithme. La quasi-vraisemblance gaussienne de GARCH est un objectif d’estimation ; elle n’impose pas que les rendements observés ressemblent parfaitement à une normale.
 
@@ -224,7 +224,7 @@ $$
 
 Cette moyenne des vingt pas est la prévision adaptée à Y20. Le premier pas seul serait un autre objet. EWMA peut se lire comme une limite sans constante, avec α=0,06 et β=0,94, donc ρ=1 : sa formule de niveau stationnaire n’existe alors pas et son profil prévu reste plat.
 
-**Estimation effective.** Le code [garch.py](../src/volatility_ml/garch.py) minimise une quasi-log-vraisemblance gaussienne négative, à une constante près :
+**Estimation effective.** Le code [garch.py](src/volatility_ml/garch.py) minimise une quasi-log-vraisemblance gaussienne négative, à une constante près :
 
 $$
 Q(\omega,\alpha,\beta)
@@ -255,7 +255,7 @@ $$
 c^*=\frac1n\sum_{i\in train}\frac{Y_i}{f_i}.
 $$
 
-C’est une moyenne des ratios, généralement différente de mean(Y)/mean(f). Le code [models.py](../src/volatility_ml/models.py), fonction `fit_multiplier`, applique cette formule à EWMA et VIX. Le facteur est renouvelé chaque année sur le passé mûr. Être optimal sur ce passé n’assure pas une amélioration future : EWMA recalibrée fournit ici un contre-exemple.
+C’est une moyenne des ratios, généralement différente de mean(Y)/mean(f). Le code [models.py](src/volatility_ml/models.py), fonction `fit_multiplier`, applique cette formule à EWMA et VIX. Le facteur est renouvelé chaque année sur le passé mûr. Être optimal sur ce passé n’assure pas une amélioration future : EWMA recalibrée fournit ici un contre-exemple.
 
 ### 6.4 Ridge hybride et Ridge directe
 
@@ -331,78 +331,15 @@ HistGradientBoosting utilise une construction par histogrammes et des calculs de
 
 La forêt et le boosting utilisent H1+VIX et la même cible log(Y/u) avec smearing. Leur capacité à représenter des interactions n’est pas une preuve de gain. Les réglages sont limités pour contenir le nombre de variantes, le coût et le risque de surapprentissage ; ils ne sont pas présentés comme des optima universels.
 
-Les constructeurs et le retour en niveau sont dans [models.py](../src/volatility_ml/models.py). Les grilles, le retard VIX et les constantes se trouvent dans [experiment.json](../configs/experiment.json).
+Les constructeurs et le retour en niveau sont dans [models.py](src/volatility_ml/models.py). Les grilles, le retard VIX et les constantes se trouvent dans [experiment.json](configs/experiment.json).
 
-## 7. Un exemple synthétique calculable à la main
+## 7. Lire un résultat réel étape par étape
 
-Les nombres de cette section sont **inventés pour enseigner**, et ne représentent pas une date réelle. Ils ne servent ni à choisir un modèle ni à compléter les résultats.
+Le tableau agrégé contient une ligne par méthode. Pour les deux Ridge comparés dans le test principal, on retrouve 0,231940 avec les seules variables historiques et 0,216199 avec le VIX ajouté. La différence des moyennes vaut environ 0,015741. Elle est égale à la moyenne des différences par date puisque les deux modèles ont exactement les mêmes 61 origines et la même pondération. Ce calcul compare des pertes sans dimension. On ne peut pas le lire comme un nombre de points de volatilité ou un rendement.
 
-### 7.1 Construire une cible et une variable historique
+Sur les 61 différences, 37 favorisent le modèle enrichi. Un petit nombre de grandes améliorations peut compter davantage que plusieurs petites dégradations. GARCH illustre le même mécanisme de façon plus nette face à EWMA : il a la meilleure moyenne avec seulement 29 dates favorables.
 
-Imaginons vingt rendements futurs : dix égaux à +0,01 et dix à −0,02. Alors :
-
-$$
-Y=\frac{10(0{,}01)^2+10(-0{,}02)^2}{20}
-=\frac{0{,}001+0{,}004}{20}=0{,}00025.
-$$
-
-L’échelle annualisée vaut 100√(252×0,00025), soit environ 25,10 points de volatilité. Cette cible sera inconnue à l’origine ; on la reconstruit uniquement après les vingt séances.
-
-Si une **fenêtre passée distincte** contient les mêmes tailles de mouvements, sa part baissière vaut 0,004/(0,004+0,001)=0,8. Ce nombre provient alors du passé, pas de la cible future. Intervertir les deux fenêtres ferait une fuite d’information.
-
-### 7.2 Actualiser EWMA, puis lire QLIKE
-
-Supposons u_(t−1)=0,0001 et r_t=−0,02. L’état après clôture devient :
-
-$$
-u_t=0{,}94\times0{,}0001+0{,}06\times0{,}0004
-=0{,}000118.
-$$
-
-On n’utilise aucun des vingt futurs rendements pour ce calcul. Une fois Y=0,00025 observé, comparons deux prévisions inventées f_A=0,0002 et f_B=0,000125 :
-
-$$
-\ell(Y,f_A)=1{,}25-\log(1{,}25)-1\approx0{,}026856,
-$$
-
-$$
-\ell(Y,f_B)=2-\log2-1\approx0{,}306853.
-$$
-
-La prévision B sous-estime davantage et reçoit une perte plus élevée. Les valeurs sont des scores sans dimension, pas des euros perdus.
-
-### 7.3 Voir un Ridge et son smearing sans boîte noire
-
-Prenons deux lignes d’apprentissage, une entrée déjà standardisée x=−1,+1 et une correction cible z=−log2,+log2. Avec α=2 en convention de somme :
-
-$$
-J(b)=(-\log2+b)^2+(\log2-b)^2+2b^2.
-$$
-
-La constante optimale vaut zéro par symétrie. Dériver donne 8b−4log2=0, donc b=(log2)/2. Sur les deux lignes, les résidus sont −(log2)/2 et +(log2)/2. Ainsi :
-
-$$
-S=\frac{2^{-1/2}+2^{1/2}}2=\frac3{2\sqrt2}.
-$$
-
-À une origine d’entrée x=+1 et d’état u, la prévision reconstruite est :
-
-$$
-f=u\exp(b)S=u\sqrt2\,\frac3{2\sqrt2}=1{,}5u.
-$$
-
-La cible d’apprentissage à cette entrée valait 2u. La pénalité a contracté la correction ; le smearing rétablit une échelle moyenne sans annuler cette contraction conditionnelle. Avec n=2 et α=2, la pénalité moyenne est bien 1.
-
-### 7.4 Distinguer premier pas et horizon GARCH
-
-Prenons ω=0,000002, α=0,10, β=0,85, h_t=0,0001 et r_t²=0,0004. Alors :
-
-$$
-h_{t+1|t}=0{,}000002+0{,}10\times0{,}0004
-+0{,}85\times0{,}0001=0{,}000127.
-$$
-
-La persistance vaut 0,95 et h̄=0,000002/(1−0,95)=0,00004. Le deuxième pas vaut 0,000002+0,95×0,000127=0,00012265. Le choc élève le premier pas, puis le modèle prévoit un rapprochement du niveau de fond. La prévision Y20 moyenne ces vingt pas ; elle n’égale pas nécessairement 0,000127.
+Le notebook montre les colonnes construites par `make_panel`, les vrais réglages archivés et les résultats comparés. Les lignes individuelles restent dans la capture et les sorties locales.
 
 ## 8. Chronologie : empêcher le futur d’entrer dans le passé
 
@@ -446,7 +383,7 @@ La série 2022–2026 est séparée de la sélection numérique du lot principal
 
 Le retard VIX, la purge des labels et la standardisation passée contrôlent des fuites mécaniques précises. Ils n’effacent ni l’influence de recherches antérieures, ni les révisions possibles des fichiers finaux, ni l’incertitude des horloges de publication.
 
-**Code et protocole.** [annual_folds dans data.py](../src/volatility_ml/data.py), [select/predict_folds/summarize dans pipeline.py](../src/volatility_ml/pipeline.py), [méthodologie figée](../research/METHODOLOGY.md).
+**Code et protocole.** [annual_folds dans data.py](src/volatility_ml/data.py), [select/predict_folds/summarize dans pipeline.py](src/volatility_ml/pipeline.py), méthodologie du tag `archive/cours-2026-12-01`.
 
 ## 9. Évaluer les prévisions avec des pertes appariées
 
@@ -455,7 +392,7 @@ Le retard VIX, la purge des labels et la standardisation passée contrôlent des
 Pour Y>0 et f>0 :
 
 $$
-\ell(Y,f)=Y/f-\log(Y/f)-1.
+\ell(Y,f)=\frac{Y}{f}-\log\!\left(\frac{Y}{f}\right)-1.
 $$
 
 Avec q=Y/f, la dérivée en q est 1−1/q et la dérivée seconde vaut 1/q²>0. La perte est minimale, égale à zéro, lorsque q=1. Les ratios éloignés de un sont pénalisés ; une forte sous-prévision rend le terme Y/f très grand.
@@ -512,7 +449,7 @@ Cette méthode conserve une part de dépendance locale sans supposer que chaque 
 
 ## 10. Résultats du lot principal sur les mêmes 61 origines
 
-Les valeurs sont lues dans [évaluation agrégée](resultats_groupe.json). Les origines principales vont du **3 janvier 2022 au 15 octobre 2026** ; le diagnostic quotidien s’étend jusqu’au 30 octobre 2026 avec des labels mûrs au plus tard le 30 novembre.
+Les valeurs sont lues dans [évaluation agrégée](results/historique.json). Les origines principales vont du **3 janvier 2022 au 15 octobre 2026** ; le diagnostic quotidien s’étend jusqu’au 30 octobre 2026 avec des labels mûrs au plus tard le 30 novembre.
 
 | Prévision | QLIKE ↓ | Erreur absolue annualisée en points ↓ | R² MSE face à EWMA ↑ |
 |---|---:|---:|---:|
@@ -564,7 +501,7 @@ Le résultat principal ne répond pas à la question réciproque. Ajouter VIX à
 
 ### 11.1 Reprise du noyau de mémoire, adaptation du problème
 
-Le noyau [h13_memory.py](../src/course_research/h13_memory.py) est extrait de la copie exécutée H13 du laboratoire personnel, avec attribution et empreinte source dans le fichier. Pour H dans {5,60}, il utilise une profondeur **252** et :
+Le noyau [h13_memory.py](src/course_research/h13_memory.py) est extrait de la copie exécutée H13 du laboratoire personnel, avec attribution et empreinte source dans le fichier. Pour H dans {5,60}, il utilise une profondeur **252** et :
 
 $$
 b_{H,k}=\frac{2^{-k/H}}{\sum_{j=0}^{251}2^{-j/H}},
@@ -598,7 +535,7 @@ Les trois variantes ont exactement les mêmes origines et le même train admissi
 
 Le gain moyen se partage arithmétiquement en +0,054331 pour V0−VA et +0,048597 pour VA−VAS. Cette décomposition de pertes n’est pas une identification causale d’amplitudes et de signes indépendants. En 2021, ajouter les signes à VA coûte 0,055877. Les amplitudes améliorent la moyenne de chaque année de cet échantillon, mais trois années et un épisode de crise majeur ne suffisent pas à une adoption.
 
-Les valeurs sont dans [export de développement dans resultats_groupe.json](resultats_groupe.json), avec [protocole](../research/DEVELOPMENT_EXTENSION_PROTOCOL.md) et [compte rendu](../research/DEVELOPMENT_EXTENSION_RESULTS.md). Les opérations financières du lot sont bornées à 2021. Le lecteur lit les fichiers bruts complets et les hache avant de conserver ce passé ; cela ne signifie pas que des observations ultérieures entrent dans les fits ou scores de l’extension.
+Les valeurs sont dans [export de développement dans results/historique.json](results/historique.json). Le protocole original et son compte rendu restent dans le tag d’archive. Les opérations financières du lot sont bornées à 2021. Le lecteur lit les fichiers bruts complets et les hache avant de conserver ce passé ; cela ne signifie pas que des observations ultérieures entrent dans les fits ou scores de l’extension.
 
 ## 12. H4 corrigé : une moyenne simple peut aussi perdre contre un composant
 
@@ -618,7 +555,7 @@ Le défaut touche ce Ridge et sa combinaison H4, sans invalider V0/VA/VAS à pé
 
 ### 12.2 La correction archivée et son résultat
 
-L’audit a réappris uniquement le Ridge H1 sur les mêmes lignes mûres, avec pénalité **moyenne fixe de 1** ; α vaut donc 251, 503 puis 756. Les prévisions EWMA et GARCH ont été reprises de l’extension. Trois fits supplémentaires, documentés dans [export de l’audit dans resultats_groupe.json](resultats_groupe.json), produisent :
+L’audit a réappris uniquement le Ridge H1 sur les mêmes lignes mûres, avec pénalité **moyenne fixe de 1** ; α vaut donc 251, 503 puis 756. Les prévisions EWMA et GARCH ont été reprises de l’extension. Trois fits supplémentaires, documentés dans [export de l’audit dans results/historique.json](results/historique.json), produisent :
 
 | Période | Ridge corrigé | H4 corrigé | Ancien H4 | GARCH repris |
 |---|---:|---:|---:|---:|
@@ -633,89 +570,110 @@ La version corrigée est une intervention **postérieure à l’audit**, avec r�
 
 Le H4 historique du laboratoire utilisait EWMA brute, Ridge H3 de base avec cinq entrées et GARCH figé avant 2022 ; le cours utilise un autre Ridge et un GARCH annuel. Le nom commun désigne une transposition de la moyenne, pas les mêmes experts numériques. H4b géométrique/harmonique et H5 à objectif QLIKE direct ne sont pas de nouveaux modèles exécutés dans le présent cours.
 
-## 13. Architecture logicielle et critères de validation
+## 13. Actif, données, permissions et reproduction
 
-Le code sépare acquisition, construction des quantités, estimation et évaluation pour rendre les décisions contrôlables. Les notebooks lisent et expliquent ce travail ; ils ne définissent pas une autre expérience concurrente.
-
-| Composante | Entrées → sorties | Dépendances et validation utile |
+| Source examinée | Ce qui est établi | Décision |
 |---|---|---|
-| [Acquisition](../scripts/download_data.py) | URL publiques → capture locale complète et reçu | Schémas attendus, taille bornée, publication de dossier complet, refus d’écrasement |
-| [Données](../src/volatility_ml/data.py) | CSV/configuration → calendrier, variables, Y20 et fins de labels | Pas de date comprimée, vingt rendements futurs exacts, retard VIX, support commun |
-| [Modèles](../src/volatility_ml/models.py) | Train mûr/variables → estimateur, scaler, smearing et prévisions | Paramètres appris sur train ; QLIKE sur niveaux positifs et tableaux appariés |
-| [GARCH](../src/volatility_ml/garch.py) | Rendements passés → paramètres, états et chemin futur moyen | Faisabilité, statut d’optimiseur, unités, causalité de la récurrence |
-| [Orchestration principale](../src/volatility_ml/pipeline.py) | Configuration/panel/sélection → prévisions et résumé | Grilles gelées, purge annuelle, support commun, clés uniques, refus de réévaluation dans le même dossier |
-| [Noyau H13](../src/course_research/h13_memory.py) | Rendements sur calendrier → moments exponentiels | Chauffe252, ordre des poids, changement de signe, propagation des trous |
-| [Extension](../src/course_research/extension.py) | Panel enrichi/train → V0/VA/VAS et moyenne H4 | Pénalité moyenne fixe, même ancre et mêmes dates, moyenne de variances positives |
-| [Lanceur extension](../scripts/run_development_extension.py) | Passé borné à 2021 → résumé de développement | 37 origines attendues, labels mûrs, archive distincte |
-| [Audit scientifique](../scripts/audit_scientifique.py) | Archives et code gelés → diagnostics, contrastes et H4 corrigé | Empreintes concordantes, appariement avec l’archive, trois fits correctifs documentés |
+| FRED SP500, S&P DJI | Cours de clôture de l’indice de prix en points. FRED diffuse une fenêtre glissante de dix ans. | Conserver la capture de 2 512 séances du 1er décembre 2016 au 30 novembre 2026. Une nouvelle récupération ne garantit ni les mêmes dates ni les mêmes octets. |
+| Cboe VIX et FRED VIXCLS | Deux diffuseurs du même indice. Les 2 512 clôtures alignées coïncidaient sur la capture. | Conserver les deux fichiers et le contrôle de rapprochement d’origine. |
+| Tiingo EOD | Capture locale `20260926_history/SPY/eod.csv` : 8 472 dates du 29 janvier 1993 au 25 septembre 2026, avec cours, volume, splits et distributions. L’offre publique et les archives inspectées n’établissent pas l’accès au SPX officiel et aux cinq clôtures Cboe. La vérification de disponibilité par compte relève de l’API EOD autorisée. | SPY permettrait une étude de transfert. Il a ses cours, ses frais et ses distributions. Le traiter comme une nouvelle étude avec conventions explicites. |
+| Accès universitaire ou licence directe | S&P DJI documente la licence d’indices. Cboe documente le flux d’indices. WRDS référence les données Cboe et des fichiers CRSP contenant le S&P 500. | Vérifier les droits de l’établissement, les séries, les fenêtres et la capacité à retrouver les trois fichiers d’origine. |
 
-### Ce que les tests vérifient, et ce qu’ils ne prouvent pas
+SPX est le symbole de l’indice de référence, en particulier pour les options Cboe. SP500 est l’identifiant de série choisi par FRED. SPY est un fonds coté, en dollars, qui cherche à répliquer le S&P 500. Avec SPX, prix et options se rapportent au même indice. Une clôture unique limite les variables disponibles : on ne peut pas reconstruire les hauts et bas depuis ce seul nombre. Avec SPY, l’OHLC et l’historique local sont plus riches. Les distributions et l’écart de suivi changent la cible de prix.
 
-Les fonctions de [test_contract.py](../tests/test_contract.py) sont lues comme des contrats précis :
+FRED §II et ses conditions API restreignent l’usage pour développer ou entraîner des logiciels et des systèmes de ML. L’avis de juin 2024 documente déjà la modification. Les mentions SP500 et la licence S&P DJI encadrent la reproduction. Cboe prévoit une demande d’autorisation pour les usages au-delà de sa licence standard. Tiingo §§1.6–1.7 distinguent la rétention, certains modèles internes en fonction du plan et les droits de diffusion. Un groupe et un enseignant doivent pouvoir utiliser l’archive dans le périmètre réellement accordé. Aucun contrat applicable confirmant cet usage pour **les trois fichiers exacts** n’a été retrouvé pendant cette revue. [Conditions FRED](https://fred.stlouisfed.org/legal/terms/) · [Avis FRED](https://fred.stlouisfed.org/news/2024/06/weve-updated-our-terms-of-use-action-requested) · [SP500](https://fred.stlouisfed.org/series/SP500) · [S&P DJI](https://www.spglobal.com/spdji/en/about-us/data-index-licensing/) · [Cboe](https://www.cboe.com/terms) · [Tiingo EOD](https://www.tiingo.com/documentation/end-of-day) · [Tiingo §§1.6–1.7](https://www.tiingo.com/tos/) · [Catalogue WRDS](https://wrds-www.wharton.upenn.edu/pages/about/data-vendors/cboe-chicago-board-options-exchange/)
 
-- `test_target_exact_twenty_and_label_end` compare Y à un calcul explicite sur vingt rendements, contrôle la fin de label et l’absence de cible aux vingt dernières origines.
-- `test_ewma_exact_and_shifted_vix` contrôle les premières mises à jour EWMA, le retard VIX, les bornes de downside et l’ordre des poids de signed5.
-- `test_future_mutation_features_and_admissible_prediction` modifie des prix futurs et des VIX non encore disponibles ; les variables et une prévision admissible antérieures doivent rester identiques.
-- `test_calendar_gap_does_not_compress` garde le calendrier lors d’un VIX absent et refuse une clôture SPX manquante.
-- `test_read_source_rejects_duplicate_and_unordered` contrôle le rejet des dates incohérentes.
-- `test_annual_purge_fixed_grid_and_validation_end` vérifie maturité, grille fixe et frontière de validation.
-- `test_train_only_scaler_and_smearing` compare les statistiques apprises aux seules lignes de train.
-- `test_garch_horizon_and_vectorization` confronte une récurrence simple au calcul vectorisé et vérifie l’absence d’effet d’un rendement ultérieur sur un état antérieur.
-- `test_qlike_exact_positive_and_multiplier` contrôle la perte et le facteur analytique sur de petits nombres connus.
+### Contrat de lecture
 
-Dans [test_extension.py](../tests/test_extension.py), les tests comparent le noyau H13 à une somme pondérée explicite, contrôlent chauffe, signe, carré, trou et mutation future. Le test de colonne constante vérifie qu’une correction sans information supplémentaire retrouve le témoin de niveau, à l’arrondi près ; le mélange H4 est confronté à une moyenne manuelle.
+Le parcours par défaut ouvre [projet.ipynb](projet.ipynb), vérifie si la capture locale correspond aux trois SHA256 et affiche les résultats archivés sur les **vraies données**. Aucune série de remplacement n’est générée. Un clone seul contient les preuves agrégées. Le parcours de recalcul s’active avec une autorisation institutionnelle documentée. Le code consigne la déclaration et les empreintes, tandis que le titulaire de la licence établit les droits.
 
-Cette rédaction n’a pas relancé ces tests. Leur existence et leur contenu ne sont ni une preuve de convergence globale GARCH, ni un certificat de bonne généralisation statistique, ni une rentabilité. L’erreur d’hyperparamètre H4 rappelle qu’un ensemble de tests de causalité locale peut laisser passer une dépendance future au niveau du choix de méthode.
+Le reçu JSON local doit contenir `scope` égal à `historical_spx_educational_ml`, une `permission_reference` qui identifie l’autorisation écrite, et `sha256` égal au dictionnaire `provenance.frozen.raw` de [l’archive](results/historique.json). Le répertoire local contient `SP500.csv`, `VIX_History.csv` et `VIXCLS_crosscheck.csv`. Si l’établissement met la capture exacte à disposition par trois URL HTTPS stables et autorisées, une clé facultative `urls` associe chaque nom de fichier à son URL. `--acquerir` exige une destination explicite et valide le lot avant de l’installer. Une autre série ou un seul octet différent empêche le recalcul.
 
-## 14. Limites, biais et prochaines améliorations défendables
+```bash
+python run.py
+python -m pytest -o pythonpath=src -q
+python run.py --recalculer --donnees data/raw --autorisation data/licencie/autorisation.json
+```
 
-**Proxy et horizon.** Vingt carrés de rendements clôture-clôture forment une mesure bruitée de l’intensité future. Les observations intrajournalières apporteraient une autre précision mais demanderaient un nouveau contrat et ne pourraient pas être substituées silencieusement à Y20. VIX et Y20 diffèrent aussi de mesure, de calendrier et de prime de risque.
+Sous Apple Silicon, [environment.yml](environment.yml) consigne les builds numériques validés. Le [reçu historique](results/reproduction_historique.json) montre que Conda/OpenBLAS a retrouvé les prévisions et la sélection octet pour octet, avec des temps différents. Les versions NumPy et SciPy identiques installées via pip/Accelerate ne suffisent pas. Près de la contrainte de persistance du GARCH, le pas de différence finie de SLSQP évaluait l’objectif hors domaine, produisant un gradient infini. La procédure historique conserve ses options et s’arrête en cas d’échec. La résolution vérifiée pour cette archive est l’environnement Conda/OpenBLAS. Un gradient analytique pourrait être comparé dans un futur amendement de calcul.
 
-**Taille et dépendance.** Une décennie quotidienne donne beaucoup moins de fenêtres indépendantes à vingt séances ; 61 origines principales restent un petit échantillon. Les trains se recouvrent et la volatilité persiste. Les résultats annuels, médianes et tailles de blocs sont des diagnostics utiles sans supprimer ces limites.
+## 14. Ce que le laboratoire transmet au devoir
 
-**Sélection et recherche.** La validation contient 2020 et des dates déjà étudiées. Les grilles limitées évitent un vaste balayage, mais ne corrigent pas toute adaptation des hypothèses. Le Ridge choisi est à la borne haute de sa grille ; élargir cette grille après lecture du pseudo-test ne fournirait pas une confirmation. La correction H4 reste identifiée comme correction post-hoc.
+Les configurations du laboratoire partent de **19 ETF et 14 actions**. Le catalogue Tiingo élargi contient **48 instruments**. H3 admissible utilise **45 instruments** avec CEG, VRT et XLC hors de l’échantillon initial faute d’historique suffisant. Les données Tiingo étaient quotidiennes, en USD, avec ajustement des splits et convention de variation de prix. Le volet A2 avait déjà comparé Tradier observé et des conventions Massive split-only et rendement total. Le devoir se concentre sur le même indice que les options VIX, avec une date commune par observation et une profondeur moindre.
 
-**Historique d’indice.** Utiliser un indice évite de reconstruire naïvement ses rendements avec les seules entreprises encore présentes aujourd’hui ; cela ne reconstruit ni l’univers point-in-time d’un stock-picking, ni une performance investissable nette. Les conclusions du panel personnel à survivance potentielle ne sont pas importées comme preuves sur SPX.
-
-**Disponibilité et révisions.** L’égalité entre Cboe et FRED rapproche une même mesure ; elle n’est pas une source indépendante d’information économique. Les fichiers finaux ne prouvent pas ce qu’un agent réel avait reçu à chaque ancienne heure. Une stratégie exécutable demanderait une convention de publication, un instrument, des prix réalisables, un taux de financement et des coûts.
-
-**Modèle et stabilité.** Le smearing global et les coefficients annuels peuvent être trop rigides en rupture de régime. Augmenter la capacité ne résout ce problème que si une amélioration hors échantillon distincte le démontre. Les arbres du cours ne gagnent pas la QLIKE moyenne de référence par le simple fait d’être non linéaires.
-
-La prochaine confirmation utile demanderait une période réellement nouvelle et un témoin simple fort, dont VIX déjà calibré. Si la question devient « que faire de ce risque prévu ? », il faut ouvrir un protocole de décision distinct : même règle d’exposition, mêmes coûts et même cible économique pour les prévisions comparées. Le document [ALPHA_RESEARCH.md](../research/ALPHA_RESEARCH.md) précise pourquoi prévoir Y20 ne suffit pas à démontrer un alpha de rendement.
-
-## 15. Sources, fichiers et reproduction
-
-### Origine des méthodes et portée des lectures
-
-Les références suivantes identifient les idées utilisées ; le détail des passages effectivement consultés et des accès partiels est conservé dans [LITERATURE_REVIEW.md](../research/LITERATURE_REVIEW.md), [REFERENCES.bib](../research/REFERENCES.bib) et les documents d’audit. La rédaction du présent guide n’a pas effectué une nouvelle lecture intégrale de ces sources.
-
-| Source primaire | Rôle dans le projet et limite de transfert |
+| Travail historique vérifié | Observation et portée utile |
 |---|---|
-| [J.P. Morgan/Reuters, RiskMetrics, 1996](https://www.msci.com/documents/10199/5915b101-4206-4ba0-aee2-3449d5c7e95a) | Récurrence EWMA et convention quotidienne ; λ=0,94 n’est pas un optimum universel |
-| [Bollerslev, 1986](https://doi.org/10.1016/0304-4076(86)90063-1) | Structure GARCH ; l’estimation et la prévision à vingt séances restent celles du code local |
-| [Hoerl et Kennard, 1970](https://doi.org/10.1080/00401706.1970.10488634) | Régression Ridge et compromis biais/instabilité ; aucun gain futur automatique |
-| [Duan, 1983](https://doi.org/10.1080/01621459.1983.10478017) | Retransformation par smearing ; facteur global ne garantit pas une calibration conditionnelle |
-| [Patton, 2011, copie auteur](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf) | Comparaison avec proxy imparfait et pertes adaptées ; hypothèses de robustesse à vérifier |
-| [Corsi, 2009](https://doi.org/10.1093/jjfinec/nbp001) | Motivation multi-échelle ; les carrés quotidiens utilisés ici ne reproduisent pas sa RV intrajournalière |
-| [Breiman, 2001](https://doi.org/10.1023/A:1010933404324) ; [Friedman, 2001](https://doi.org/10.1214/aos/1013203451) | Forêts et boosting ; les réglages effectifs du cours ne sont pas déduits d’une promesse de domination |
-| [Cboe, méthodologie VIX](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Cboe_Volatility_Index.pdf) | Construction et horizon de l’indice implicite ; version courante ne certifie pas les vintages historiques |
-| [Patton et Sheppard, 2015](https://public.econ.duke.edu/~ap172/Patton_Sheppard_REStat_2015.pdf) | Motivation signe/amplitude ; ses mesures intrajournalières ne sont pas downside20 quotidien |
-| [Guyon et Lekeufack, 2023](https://doi.org/10.1080/14697688.2023.2221281) ; [dépôt des auteurs](https://github.com/Jordylek/VolatilityIsMostlyPathDependent) | Motivation de la mémoire du chemin ; noyaux discrets et cible Y20 constituent une adaptation, pas une réplication du pricing |
-| [Ljung–Box, 1978](https://doi.org/10.1093/biomet/65.2.297) ; [Engle, 1982](https://doi.org/10.2307/1912773) | Diagnostics de dépendance et ARCH ; p-valeurs classiques à portée exploratoire |
+| H3 | Le Ridge poolé utilisait Y20, une correction EWMA et de l’OHLC. Le gain du désaccord des estimateurs vaut environ 0,000073 avec un intervalle traversant zéro. Le cours conserve la cible et la mémoire historique. |
+| H4 / H4b | Mélange fixe des trois experts à 0,216259 dans le laboratoire. Poids adaptatifs à 0,217093. Les versions géométrique et harmonique sont également derrière. Voir §12 pour le contrôle H4 du cours. |
+| H7 | La régression sur composantes de variables historiques obtient 0,238191 contre 0,235333 pour Ridge. Cela interroge la compression des variables historiques. La courbe implicite ajouterait des observations différentes. |
+| H10 | Écart GARCH moins GJR d’environ −0,000447, intervalle couvrant zéro. Le modèle GJR reste écarté ; une variable baissière se teste séparément. |
+| H11 | Premier lot non résolu. H11-C distinct étaye à titre exploratoire l’ajustement annuel GARCH sur 46 dates, avec 20 actifs défavorables. |
+| H13 / H16 / H18 | H13 soutient à titre exploratoire les signes après amplitudes, avec sept actifs défavorables et concentration en 2020. H16 contexte SPY non adopté. H18 sur SPY n’a pas donné de comparaison prédictive intégrale admissible. |
 
-Le cœur GARCH est repris du travail personnel antérieur de Rayan Setti avec attribution dans son fichier. Le noyau exponentiel H13 est extrait de sa copie exécutée identifiée dans `h13_memory.py`. Les autres modules universitaires réimplémentent ou adaptent les méthodes pour ce contrat de données et ces calendriers ; les scores du laboratoire ne sont pas les scores du cours.
+Sources lues dans le laboratoire canonique : `configs/universe_daily.json`, `configs/tiingo_history.json`, `configs/tiingo_research_extension.json`, `docs/PROJECT_STATE.md` et les rapports au sein de `research/volatilite/experiences`. [Dépôt historique du laboratoire](https://github.com/RynSi/quant-portfolio-management)
 
-### Les preuves à lire pour retrouver les nombres
+## 15. Courbe implicite : prochaine comparaison, sans résultat de marché
 
-- [experiment.json](../configs/experiment.json) : constantes, retard et grilles ; [METHODOLOGY.md](../research/METHODOLOGY.md) : choix avant évaluation principale.
-- `results/selection.json` (local) : huit réglages candidats, chacun confronté aux trois années de validation, puis choix gelés et empreintes.
-- [évaluation agrégée](resultats_groupe.json) : audit d’entrée, métriques, contrastes, coefficients et contrats annuels du principal ; `results/predictions_local.csv` : lignes de prévision, à conserver localement.
-- [DEVELOPMENT_EXTENSION_PROTOCOL.md](../research/DEVELOPMENT_EXTENSION_PROTOCOL.md) et `results/development_extension/summary.json` (local) : question V0/VA/VAS et ancien H4 conservé.
-- [EXAMEN_PREDEPOT.md](../research/EXAMEN_PREDEPOT.md), [audit_scientifique.py](../scripts/audit_scientifique.py) et [export de l’audit dans resultats_groupe.json](resultats_groupe.json) : diagnostics, trois comparaisons appariées avec tailles de blocs et H4 corrigé séparé.
-- [tests du contrat](../tests/test_contract.py) et [tests de l’extension](../tests/test_extension.py) : propriétés logicielles détaillées ci-dessus.
+Les indices ciblent 9, 30, 93, 184 et 366 **jours calendaires**. La documentation Cboe place les premières valeurs publiées en janvier 2011 pour VIX9D, septembre 2009 pour VIX3M, janvier 2008 pour VIX6M et janvier 2007 pour VIX1Y. Les lancements effectifs sont postérieurs. Il faut relever les dates de marché, les versions rétrospectives, les trous du panel et les conditions de diffusion. Cboe a changé la sélection des strikes le 10 février 2025. Les contrats admissibles varient selon l’échéance. Les indices ne sont pas des contrats à terme VIX. [Cboe, méthodologie §§2 et 7](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Selected_SPX_Target_Expected_Volatility_Term_Indices.pdf) · [Note sur la sélection des strikes](https://cdn.cboe.com/resources/release_notes/2025/Modifications-to-the-Strike-Selection-in-Volatility-Index-Calculations.pdf)
 
-L’audit archive Python 3.11.16 sur Darwin arm64, NumPy 2.4.6, pandas 3.0.2, SciPy 1.17.1, scikit-learn 1.9.0 et exchange-calendars 4.13.2. Ce sont les versions enregistrées dans la preuve locale, pas une garantie qu’une installation récente reproduira chaque arrondi. Le fichier d’audit conserve aussi les empreintes des configurations, sources, sélection, évaluation et protocole d’audit.
+On garde **prix + VIX** dans chaque Ridge. On compare ensuite trois représentations de la forme de la courbe. On retarde toutes les échéances d’une séance. Pour une maturité $T$, la colonne $L_T$ est le log de la variance implicite annualisée. La pente oppose la moyenne des trois maturités longues au 9 jours. La courbure mesure l’écart du 30 jours à l’interpolation entre 9 et 93 jours sur l’axe des jours calendaires.
 
-Consulter les archives n’exige aucun nouvel ajustement. Une reproduction au chiffre près demande la même capture fournisseur et les mêmes choix identifiés par empreintes. Le [README](../README.md) et les lanceurs décrivent l’enchaînement dans une copie de travail propre ; les phases déjà achevées ne doivent pas être relancées pour écraser les preuves. Une nouvelle capture ou un protocole modifié doit produire une expérience distincte. Les données fournisseur et prévisions individuelles demeurent locales selon les règles de diffusion du projet.
+$$
+\begin{aligned}
+L_T &= 2\log\!\left(\frac{\mathrm{IV}(T)}{100}\right),\\
+S &= \frac{L_{93}+L_{184}+L_{366}}{3}-L_9,\\
+K &= L_{30}-\left(\frac{3}{4}L_9+\frac{1}{4}L_{93}\right).
+\end{aligned}
+$$
 
-Le résultat défendable à l’oral est précis : l’information VIX aide le Ridge hybride sur le pseudo-test observé ; GARCH améliore la QLIKE moyenne d’EWMA ; aucun résultat n’établit ici que la méthode ML la plus riche domine le témoin VIX recalibré, ni qu’une amélioration du risque prévu produit un rendement net. L’extension H13 et le H4 corrigé montrent comment approfondir cette question tout en conservant les échecs et les limites de chaque preuve.
+Le Ridge principal compare les variables prix + VIX aux mêmes variables augmentées de $S$ et $K$. Les maturités brutes supplémentaires et la PCA tronquée sont des diagnostics préfixés, ainsi que le VIX recalibré seul. Dans la PCA, on soustrait $L_{30}$ à chaque autre maturité et on standardise ces différences sur le train. Les vecteurs propres de leur matrice de covariance sont les directions des scores. Les valeurs propres mesurent leur variance. Deux directions sont conservées et appliquées à l’évaluation avec le scaler et la PCA du train. Le VIX reste une entrée distincte. Un signe de composante est arbitraire. On compare les produits scalaires absolus entre directions exprimées dans les coordonnées standardisées de leurs années. Des valeurs propres voisines peuvent faire tourner les axes. Une rotation PCA complète, non blanchie, sans renormaliser les scores, conserverait la norme pénalisée du Ridge. La compression teste donc une véritable restriction, avec une géométrie de pénalité qui peut différer des facteurs manuels.
+
+Le protocole utilise un Ridge direct à pénalité moyenne fixe de 0,05, identique pour les quatre cellules et fixé avant scores. La grille d’évaluation garde tous les rangs de séances avant de contrôler la présence de la courbe. Chaque année exige 250 labels mûrs dans le train et six dates valides en évaluation. Le nombre de dates admissibles doit atteindre 90 % de la grille mûre. Le bootstrap par blocs de trois utilise les origines conservées, avec possibilité d’un espacement supérieur si une date manque. Un soutien exploratoire demanderait un gain principal moyen et une borne basse positifs, quatre années positives sur cinq et une QLIKE sous celle du VIX recalibré. Les autres variantes ne remplacent pas le contraste principal après examen.
+
+Plusieurs mesures supplémentaires ont des hypothèses propres. Le VVIX mesure la volatilité implicite du VIX à partir d’options sur le VIX. SKEW renseigne sur une autre dimension de distribution implicite. Une variation du VIX pourrait traduire la surprise du marché d’options. Une différence VIX carré moins variance historique reste une différence d’observables. Une prime de variance demande une espérance physique future et des horizons comparables. L’ouverture de ces comparaisons dépend d’une couverture et d’une question distinctes. [Indices de volatilité Cboe](https://www.cboe.com/tradable-products/vix/vix-historical-data/) · [Bekaert et Hoerova](https://business.columbia.edu/sites/default/files-efs/citation_file_upload/The%20VIX%2C%20the%20variance%20premium%20and%20stock%20market%20volatility.pdf)
+
+**Décision.** Aucun fichier historique autorisé contenant les cinq maturités n’a été reçu. La disponibilité réelle date par date reste inconnue. Le code de comparaison est préparé. Le lanceur `python run.py --courbe data/licencie/courbe.json` ne fonctionne qu’avec un nouveau fichier SPX et cinq maturités sous permission documentée et contrôles de calendrier. Les résultats de marché disponibles proviennent de l’expérience SPX/VIX d’origine.
+
+## 16. Articles et conséquences sur le protocole
+
+**Mémoire des prix.** Corsi propose d’expliquer la volatilité de demain par les mesures réalisées au jour, à la semaine et au mois. Cette régression HAR à trois coefficients résume un grand nombre de retards en trois blocs. L’article travaille notamment sur des transactions de futures S&P 500 et estime la volatilité intrajournalière par la méthode des deux échelles. Les fenêtres 5, 20 et 60 de notre projet suivent cette intuition, avec une autre cible et un autre observable, les carrés de rendements entre clôtures. Nous comparons donc ces fenêtres aux références RV20, EWMA et GARCH. La relation GARCH de Bollerslev précise pourquoi un choc peut persister tout en s’atténuant vers un niveau de long terme. Hansen et Lunde trouvent qu’un GARCH simple résiste à des variantes sur les changes, tandis que l’asymétrie aide sur IBM. La comparaison doit porter sur notre indice et notre horizon. [Corsi, §2.3 et §3.1](https://statmath.wu.ac.at/~hauser/LVs/FinEtricsQF/References/Corsi2009JFinEtrics_LMmodelRealizedVola.pdf) · [Bollerslev, §2](https://public.econ.duke.edu/~boller/Published_Papers/joe_86.pdf) · [Hansen et Lunde, introduction](https://onlinelibrary.wiley.com/doi/10.1002/jae.800)
+
+**Courbe implicite.** Chang, Hung, Wang et Yen examinent des options SPX d’OptionMetrics de 1998 à 2016 et calculent la variance réalisée à partir de rendements de cinq minutes. Leur fenêtre roulante de 2 000 séances compare notamment PC1 seule à PC1 + PC2, puis le niveau de variance implicite à 30 jours à ce même niveau augmenté de l’écart entre 60 et 30 jours. Dans le tableau 5, ces ajouts réduisent respectivement la MSE hors échantillon à un jour de 12,54 % et 6,54 % face à leurs témoins. Le gain de R² ajusté sur échantillon de l’approche PCA décroît de 4,77 points à un jour à 1,22 point à deux mois. Le résultat motive l’ajout parcimonieux d’une pente ou de facteurs appris, avec une nouvelle comparaison pour nos vingt séances et notre QLIKE. [Chang et al., §2, §3 et §5, tableaux 4–5](https://scholars.lib.ntu.edu.tw/server/api/core/bitstreams/78ef10d8-ae16-413b-a181-62dc356ff5f1/content)
+
+Shi, Zhang, Xu et Zhao extraient une courbe d’options à la monnaie par inversion Black–Scholes et en résument la forme avec Nelson–Siegel. Leurs données SPX couvrent 2001 à 2016. Leur cible est un écart-type de rendements de clôture sur environ 21 séances. Les régressions présentent un apport du facteur de court terme après contrôle du VIX et de la volatilité historique. Leurs R² ajustés motivent une ablation et leur analyse des transactions omet les coûts. Les indices à maturités de Cboe permettent de définir une comparaison simple à partir de séries publiées. Pour l’exécuter, il faut établir leurs conventions et la couverture des dates communes. [Shi et al., « Data », équations 17–19 et tableaux 7a et 9a](https://eprints.gla.ac.uk/185293/1/185293.pdf)
+
+**Ce que change l’algorithme.** Christensen, Siggaard et Veliyev utilisent 29 constituants du DJIA entre 2001 et 2017, avec variance réalisée à partir de données de cinq minutes. Ils séparent les entrées HAR du jeu enrichi, et leur horizon mensuel moyenne 22 variances réalisées intrajournalières. La forêt et le bagging battent plusieurs HAR à cet horizon selon leur MSE. Avec dix indices entre 2000 et 2021, Branco, Rubesam et Zevallos observent surtout l’intérêt de nouvelles variables aux horizons journalier et hebdomadaire, aucune domination statistique générale du non-linéaire, et de meilleures performances de dimensionnement mensuel pour des références simples. La lecture couvre les sections 3–5 de la version auteur du premier, le résumé éditeur et le résumé de conférence du second. Les études justifient un témoin linéaire régularisé et une comparaison à information égale avec les arbres. [Christensen et al., §3–5 et tableaux 6–7](https://arxiv.org/pdf/2601.13014) · [Branco et al., résumé éditeur](https://www.sciencedirect.com/science/article/abs/pii/S0927539824000598)
+
+**Forme de la courbe.** Un indice de volatilité implicite d’échéance $T$ donne en points de pourcentage une volatilité annualisée. On le divise par 100 avant de l’élever au carré pour obtenir une variance annualisée $v(T)$. Avec des échéances et une méthode comparables, l’additivité des variances cumulées donne la relation suivante.
+
+$$
+v_{\mathrm{fwd}}(T_1,T_2)
+=
+\frac{T_2\,v(T_2)-T_1\,v(T_1)}{T_2-T_1},
+\qquad 0<T_1<T_2 .
+$$
+
+Le numérateur isole ce que la maturité longue contient entre les deux échéances. Une différence de volatilités ou un ratio décrit la forme de la courbe. Pour interpréter une pente en variance forward, il faut vérifier les horizons et la cohérence des valeurs avant d’utiliser la formule. La prime de variance demande aussi une espérance physique future à horizon comparable. La variance historique seule ne fournit pas cette espérance. [Mathématiques Cboe, §4(b)](https://cdn.cboe.com/resources/indices/governance/Cboe_Volatility_Index_Mathematics_Methodology.pdf) · [Bekaert et Hoerova, §1–2](https://business.columbia.edu/sites/default/files-efs/citation_file_upload/The%20VIX%2C%20the%20variance%20premium%20and%20stock%20market%20volatility.pdf)
+
+Pour comparer la courbe brute, les facteurs manuels et la PCA, on conserve le même calendrier, le même témoin VIX et la même famille de régression. Le centrage, la mise à l’échelle et les directions PCA s’ajustent sur le passé d’apprentissage. Les poids de chaque composante indiquent si elle ressemble à un niveau ou à une pente. Leur signe global est arbitraire. On compare donc les directions entre années après avoir aligné leurs signes. Une PCA complète sans blanchiment ni remise à l’échelle de ses scores produit, à l’arrondi près, le même Ridge que les entrées standardisées. La rotation conserve la norme des coefficients. Pour tester une compression, il faut supprimer des composantes selon une règle fixée avant les scores. La variance expliquée mesure la reconstruction des entrées. Le gain de prévision se mesure séparément. [Jolliffe et Cadima, §2](https://doi.org/10.1098/rsta.2015.0202)
+
+**Limites des autres pistes.** Les noyaux de Guyon et Lekeufack séparent trajectoire signée et amplitude, ce qui motive les mémoires H13. Leur modèle dynamique vise aussi les smiles SPX et VIX. L’hypothèse rugueuse de Gatheral et al. repose sur un autre niveau d’observation. Cont et Das montrent par simulation qu’une trajectoire de volatilité instantanée lisse peut donner un estimateur apparemment rugueux. Nos clôtures quotidiennes ne permettent pas de départager ces mécanismes. Patton motive QLIKE lorsqu’un proxy du risque latent est conditionnellement non biaisé. Cette propriété ne transforme pas notre Y20 en mesure exacte de variance conditionnelle. [Guyon et Lekeufack, résumé éditeur](https://doi.org/10.1080/14697688.2023.2221281) · [Gatheral et al., §5](https://arxiv.org/pdf/1410.3394) · [Cont et Das, exemple 7](https://ora.ox.ac.uk/objects/uuid%3Aa3f9156d-b170-42f8-9585-94c84fcb8a35/files/r2f75r927h#page=30) · [Patton, propositions 3–4](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf)
+
+## 17. Où regarder le code et préparer le rendu
+
+| Fichier | Calcul / preuve |
+|---|---|
+| [run.py](run.py) | Lecture des vraies archives, rapprochement SHA256 et entrée de reproduction autorisée |
+| [data.py](src/volatility_ml/data.py) | `load`, `make_panel`, `annual_folds`. Calendrier, rendements, entrées, cible et maturité |
+| [models.py](src/volatility_ml/models.py) | `fit_log_model`, `forecast_log`, `fit_multiplier`, `qlike`, métriques |
+| [garch.py](src/volatility_ml/garch.py) et [pipeline.py](src/volatility_ml/pipeline.py) | Estimation, filtrage, sélection 2019–2021, prévisions annuelles et écarts appariés |
+| [licensed_data.py](src/course_research/licensed_data.py) et [curve.py](src/course_research/curve.py) | Contrat institutionnel de la courbe et préparation de la comparaison. Aucun résultat de marché nouveau |
+| [Tests](tests) | Conventions temporelles, positivité, références numériques, contrôles d’acquisition et des empreintes |
+| [Résultats](results/historique.json) et [figures](results/figures/historiques) | Archives agrégées de la capture initiale. Les pages, notebooks et scripts antérieurs restent dans le tag |
+
+Le PDF pédagogique du professeur `Course 6 Project`, 21 pages, fixe en pp. 5–6 l’oral de 8–10 minutes, 3–5 minutes de questions et dix diapositives maximum. Les pages 7–14 couvrent les étapes ML, les variables et l’évaluation ; la page 17 fixe le 6 décembre et le dépôt de rendu. Le PDF prévoit quatre à six étudiants, le fichier GitHub trois à quatre. Le groupe de quatre satisfait les deux. Les pages 19–21 demandent attribution, compréhension et participation. [Consignes GitHub du professeur](https://github.com/MohamedelfakirX/ai_in_finance_project/blob/master/PROJECT_GUIDELINES.md)
+
+La remise demande un transfert par le groupe vers le [fork officiel](https://github.com/RynSi/sp500-volatility-ml). La copie de préparation fournit le notebook et le script principal, le cours, les tests, les résultats diffusables sous réserve des droits et les dix diapositives. Le groupe doit compléter la répartition des contributions et trancher le droit de diffuser les résultats dérivés avant un dépôt public.
+
+
+**Vérification de la consolidation.** Les tests de la version initiale ont été exécutés avant archivage. Les 48 contrôles actifs de la version consolidée ont réussi. Les six cellules de code du notebook ont été exécutées dans des noyaux propres, avec la capture reconnue localement et dans une copie sans les fichiers de marché. Les dix diapositives ont été rendues puis inspectées. Ces vérifications concernent le parcours d’archives et les contrats de code. Le recalcul financier n’a pas été relancé dans cette révision.

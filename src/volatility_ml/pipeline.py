@@ -1,14 +1,11 @@
 """Chronological selection and one frozen retrospective paired comparison."""
-import json
 from dataclasses import asdict
-from pathlib import Path
 from time import perf_counter
 
 import numpy as np
 import pandas as pd
-from threadpoolctl import threadpool_limits
 
-from .data import H0, H1, VIX, annual_folds, digest, load, make_panel
+from .data import H0, H1, VIX, annual_folds
 from .garch import conditional_variances, fit_garch
 from .models import estimator, fit_log_model, fit_multiplier, forecast_log, metrics, qlike
 
@@ -31,21 +28,6 @@ CONTRASTS = {
     "hybrid_vs_direct": ("ridge_direct_h1_vix", "ridge_h1_vix"),
     "primary_vs_ewma": ("ewma", "ridge_h1_vix"),
 }
-
-
-def read_run(root):
-    root = Path(root)
-    config_path = root / "configs/experiment.json"
-    cfg = json.loads(config_path.read_text())
-    prices, audit = load(root / "data/raw", cfg["end"])
-    panel = make_panel(prices, cfg)
-    fingerprint = {
-        "config": digest(config_path),
-        "methodology": digest(root / "research/METHODOLOGY.md"),
-        "raw": audit["sha256"],
-        "code": {p.name: digest(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
-    }
-    return cfg, panel, audit, fingerprint
 
 
 def select(cfg, panel):
@@ -148,35 +130,3 @@ def summarize(cfg, predictions, audits):
                 daily_contrasts=differences(predictions), primary_by_year=periods, primary_by_regime=regimes,
                 primary_interval=circular_interval(primary, cfg["bootstrap_block"], cfg["bootstrap_draws"], cfg["seed"]),
                 worst_vix_dates=worst, annual_fit_audit=audits)
-
-
-def write_json(path, payload):
-    Path(path).write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
-
-
-def run(root, phase):
-    cfg, panel, audit, fingerprint = read_run(root)
-    destination = Path(root) / "results"
-    destination.mkdir(exist_ok=True)
-    selection_path = destination / "selection.json"
-    with threadpool_limits(limits=1):
-        if phase == "select":
-            if (destination / "evaluation.json").exists():
-                raise RuntimeError("The completed experiment will not reselect parameters in place")
-            result = select(cfg, panel)
-            write_json(selection_path, {"fingerprint": fingerprint, **result})
-            return result
-        selection = json.loads(selection_path.read_text())
-        if selection["fingerprint"] != fingerprint:
-            raise ValueError("Selected hyperparameters do not correspond to current data/config/code")
-        if (destination / "evaluation.json").exists():
-            raise RuntimeError("The completed experiment already exists")
-        predictions, audits = predict_folds(cfg, panel, selection["selected"])
-        summary = summarize(cfg, predictions, audits)
-        # Keep the row-level research outputs local. Publish the completion marker last.
-        predictions.to_csv(destination / "predictions_local.csv", index_label="origin")
-        write_json(destination / "evaluation.json", {
-            "status": "complete", "fingerprint": fingerprint, "input_audit": audit,
-            "model_selection": selection["selected"], **summary,
-        })
-        return summary

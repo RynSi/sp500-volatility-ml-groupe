@@ -1,34 +1,38 @@
 # Préparer l’oral à quatre
 
-La présentation comporte dix diapositives et dure environ **9 min 20 s**, suivies de 3 à 5 minutes de questions selon les consignes. Répartir les parties ci-dessous avec les vraies contributions des quatre personnes. Chaque membre doit pouvoir répondre sur le tableau d’apprentissage, même hors de sa partie.
+La présentation comporte dix diapositives. L’oral dure 9 min 20 s dans ce déroulé, suivi de 3 à 5 minutes de questions. Les quatre membres prennent la parole selon leurs contributions réelles.
 
-| Membre | Slides | Temps cible | Question à faire comprendre |
-|---|---|---:|---|
-| 1 | 1 à 3 | 2 min 05 | Quel risque veut-on prévoir, avec quelles données et pour quel usage ? |
-| 2 | 4 à 5 | 2 min 10 | Comment passe-t-on des clôtures à la cible et pourquoi ces références ? |
-| 3 | 6 à 7 | 2 min 15 | Comment garantit-on la chronologie et comment lire deux classements différents ? |
-| 4 | 8 à 10 | 2 min 50 | Qu’est-ce que les écarts appariés permettent de conclure et quelles réserves restent ? |
+| Membre | Diapositives | Durée | Question |
+|---|---:|---:|---|
+| 1 | 1 à 3 | 2 min 05 | Quel risque cherche-t-on à prévoir et que montrent les données ? |
+| 2 | 4 à 5 | 2 min 10 | Comment construit-on la cible et les variables, et comment apprennent les modèles ? |
+| 3 | 6 à 7 | 2 min 15 | Comment évaluer une prévision à vingt séances et lire le classement ? |
+| 4 | 8 à 10 | 2 min 50 | Qu’est-ce que les comparaisons établissent et que reste-t-il à vérifier ? |
 
 ## Fil d’oral
 
-**Slides 1 à 3.** Partir d’une position dont l’exposition doit être adaptée au risque futur. Une prévision de taille des mouvements contribue à cette décision. Présenter l’indice de prix et le VIX. Justifier le retard du VIX par la convention conservatrice de séance et préciser que les horodatages de réception restent inconnus. Montrer la persistance des carrés et l’intérêt des moyennes à plusieurs vitesses.
+**Diapositives 1 à 3.** Partir d’un gérant qui doit ajuster son exposition au risque. Une prévision d’amplitude aide à choisir une taille de position adaptée. Expliquer le choix du SPX, car le VIX est construit à partir des options sur ce même indice. SPY est un ETF coté qui suit l’indice et dont il faut définir le traitement des distributions. La série réelle a 2 512 clôtures alignées sur les séances NYSE. Le VIX est décalé d’une séance par convention conservatrice, tandis que les heures de réception historiques restent inconnues. Montrer que les carrés des rendements présentent une autocorrélation plus persistante sur le développement. Le test ARCH-LM reste un diagnostic descriptif sur une série hétéroscédastique.
 
-**Slides 4 et 5.** Montrer une ligne fictive : à partir de 100, une clôture à 98 donne −2,02 % en logarithme. Le carré est positif. À une date t, les moyennes passées nourrissent la ligne, alors qu’on attend encore la réalisation de sa cible. RV20 et EWMA posent les références de persistance. GARCH estime un niveau de long terme et ramène la prévision vers lui. Le Ridge combine les variables corrélées avec pénalisation. Le Ridge hybride corrige EWMA, la version directe estime le niveau. Les arbres demandent si des interactions améliorent cette base.
+**Diapositives 4 à 5.** Partir de deux clôtures successives. Prendre le logarithme du rapport entre les deux prix, puis mettre le résultat au carré pour mesurer l’amplitude du jour. Le risque réalisé est la moyenne des carrés des vingt mouvements à venir. Les variables de la date t résument le passé. Fenêtres 5, 20 et 60 pour l’amplitude, part des carrés provenant des jours de baisse, mémoire signée pondérée sur soixante séances. Sa demi-vie de cinq séances signifie que le poids est divisé par deux tous les cinq pas de retard avant normalisation des poids. On divise la somme pondérée par la volatilité EWMA pour comparer des périodes de niveaux de risque différents. RV20 et EWMA posent les références de persistance. GARCH fait revenir la variance attendue vers un niveau de long terme. Ridge stabilise les coefficients, les arbres testent les interactions, le VIX recalibré mesure ce que les seules options apportent.
 
-**Slides 6 et 7.** Expliciter l’exemple de maturité : une dernière clôture de label en janvier empêche la ligne d’entrer dans le fit du début de janvier. Les variables de normalisation sont ajustées sur le passé. Les 37 dates de validation servent aux huit réglages, puis les 61 dates espacées servent au pseudo-test. Les pertes sont calculées sur les mêmes Y20. Le Ridge direct mène en QLIKE, la forêt en MAE annualisée. Expliquer les unités avant de citer le classement.
+**Diapositives 6 à 7.** Une dernière clôture de cible en janvier empêche la ligne d’entrer dans l’ajustement du début de janvier. La standardisation s’estime sur le passé. Les 37 origines de validation servent aux huit réglages, puis les 61 origines espacées servent au pseudo-test. Une QLIKE plus faible est favorable. Cette perte compare la prévision et la cible en rapport et pénalise fortement une sous-estimation importante. La MAE annualisée mesure une distance en points de volatilité après transformation par racine carrée. Le Ridge direct mène en QLIKE et la forêt en MAE annualisée. La série quotidienne de diagnostic contient des cibles qui se recouvrent, raison de garder la grille espacée comme comparaison principale.
 
-**Slides 8 à 10.** Le contraste H1 avec et sans VIX répond à la question marginale. La comparaison avec le VIX recalibré empêche de confondre l’utilité d’une donnée avec l’utilité d’un modèle complexe. Le gain moyen de GARCH coexiste avec 32 dates défavorables sur 61. Montrer les résultats 2021 de l’extension H13 et expliquer la rectification H4. Conclure qu’un outil de prévision du risque est une mesure à évaluer dans une future règle de décision.
+**Diapositives 8 à 10.** Ajouter le VIX au même Ridge hybride répond à une ablation. La QLIKE moyenne baisse d’environ 0,01574. Le gain est positif sur 37 dates et négatif sur les 24 autres. Face au VIX seul recalibré, l’écart moyen du Ridge direct vaut environ 0,00140 et son intervalle traverse zéro. La neuvième diapositive montre deux ajouts successifs parmi les variables de prix. La part négative n’améliore pas la moyenne sur cette grille. L’ajout de la mémoire signée réduit la perte d’environ 0,01302 dans cette comparaison secondaire. Une étude de la courbe demanderait des clôtures réelles aux différentes maturités avec un contrat de données vérifié et des dates communes au VIX recalibré. Terminer en ramenant le résultat à une mesure prévisionnelle du risque.
 
-## Répéter ces questions entre vous
+## Questions à préparer
 
-**Que se passe-t-il quand deux variables racontent la même chose ?** Leurs poids OLS deviennent instables. Ridge pénalise la somme des carrés des coefficients. La dépendance des obs. dans le temps relève de la méthode d’évaluation par dates, distincte de la pénalisation.
+**Pourquoi SPX et pas SPY ?** Le VIX utilise les options sur SPX. Le S&P 500 chez FRED fournit une cible d’indice de prix avec un calendrier vérifiable. SPY fournit une mesure sur un instrument négociable dont le prix et les distributions demandent leur propre convention. Garder les dates et les variables communes permettrait de tester séparément le passage de l’indice à l’ETF.
 
-**Pourquoi tester GARCH si EWMA existe déjà ?** EWMA fixe sa décroissance et n’impose aucun niveau à long terme. GARCH estime trois paramètres et prévoit une convergence de la variance espérée vers une valeur de fond. La baisse de QLIKE sur cet échantillon justifie de le présenter comme référence. En 2023, EWMA gagne.
+**Pourquoi garder GARCH et EWMA ?** EWMA fixe sa décroissance et adapte son état à chaque rendement. GARCH estime une constante, un poids du carré et une inertie. Sa variance de long terme ramène les horizons éloignés vers un niveau de fond. Il gagne en QLIKE moyenne et subit 32 dates défavorables sur 61. Présenter le contraste moyen et la distribution des écarts éclaire la différence.
 
-**Pourquoi prendre ces paramètres de modèles ?** Grille volontairement petite sur validation annuelle : quatre pénalités Ridge, deux tailles minimales de feuille de forêt, deux limites du nombre de feuilles du boosting. Les transformations et la topologie du comparateur sont conservées lors de l’ablation du VIX. Voir [graphique de validation](../docs/FIGURES.md).
+**Pourquoi prendre ces réglages ?** Quatre pénalités Ridge, deux minima de feuille de forêt et deux maxima de feuilles pour boosting ont été comparés sur validation annuelle. Ridge et les autres variantes gardent les réglages sélectionnés lorsque l’on ajoute une variable. Ce contrôle facilite l’attribution de l’écart à l’ajout d’information. La pénalité de Ridge stabilise les coefficients face à des variables corrélées. Le recouvrement des cibles se traite par l’évaluation temporelle.
 
-**Conclusion pour quelqu’un qui doit investir ?** Baisser la perte d’une prévision d’amplitude réduit une erreur de mesure du risque selon ce critère. Il faut une règle de position, des coûts, une cible de rendement et une épreuve économique indépendante pour répondre à une question de stratégie.
+**Pourquoi tester la pente et la courbure ?** Deux courbes peuvent avoir le même niveau à 30 jours et traduire des anticipations différentes aux autres horizons. Un écart entre échéances renseigne sur la concentration du risque dans le temps. Une composante principale cherche une direction de variance des entrées. Son pouvoir prédictif se juge ensuite sur le test. Le centrage, la mise à l’échelle et les axes sont appris sur le train.
 
-**Que fait l’audit de reproduction ?** Il retrouve prévisions, sélection et métriques avec les builds Conda d’origine. Un autre build numérique à versions nominales identiques fait échouer GARCH à une frontière. Voir [reproduction](../docs/REPRODUCTION.md).
+**Quel est le lien avec un portefeuille ?** Une prévision de l’amplitude future peut éclairer un budget de risque. Pour mesurer l’effet d’une décision de portefeuille, il faudrait définir les instruments et les heures de disponibilité, puis évaluer des positions et leurs coûts selon une procédure séparée.
 
-Le [guide scientifique](../docs/GUIDE_EXPERIENCE.md) contient les dérivations et la correspondance avec le code. Les [diapositives](SP500_volatilite_ML.pdf) se régénèrent avec `scripts/build_presentation.py`.
+## Sources pour vérifier les chiffres
+
+- Expérience historique et vérifications dans [les résultats agrégés](../results/historique.json).
+- Séries de marché et définition du VIX. [FRED SP500](https://fred.stlouisfed.org/series/SP500) et [méthode Cboe](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Cboe_Volatility_Index.pdf)
+- Dérivations, contexte historique et protocole dans [le cours](../COURS_PROJET.md). Le [support en PDF](SP500_volatilite_ML.pdf) se génère avec `python presentation/build.py` après création des figures requises.
