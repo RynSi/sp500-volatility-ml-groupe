@@ -1,4 +1,4 @@
-# Historical numerical builds, Apple Silicon. See docs/REPRODUCTION.md.
+# Historical numerical builds, Apple Silicon. See COURS_PROJET.md §13.
 name: sp500-volatilite
 channels:
   - defaults

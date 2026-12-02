@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import sys
 from xml.sax.saxutils import escape
 
 from reportlab.lib.colors import HexColor, white
@@ -12,6 +13,8 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from course_research.evidence import stability
 RESULTS = ROOT / "results"
 HISTORY = RESULTS / "historique.json"
 PERSISTENCE = RESULTS / "figures" / "historiques" / "02_dependance.png"
@@ -290,24 +293,20 @@ def main():
            "Pour le Ridge direct, l’intervalle du gain comprend zéro. Le classement moyen laisse place à l’incertitude.", 245)
     d.end("Intervalles descriptifs à 95 %, bootstrap circulaire apparié par blocs de trois origines.")
 
-    d.start("Variables de prix", "L’effet dépend de la variable ajoutée")
-    contrasts = main["main_contrasts"]
+    d.start("Stabilité", "Le gain de la mémoire signée dépend de 2025")
+    sensitivity = stability(main, paired["Ridge_direct_vs_VIX_calibrated"]["yearly"])
+    d.text(50, 105, "Gain moyen de QLIKE en retirant chaque année à tour de rôle", 16, color=MUTED)
+    scenarios = [dict(annee="Aucune", **sensitivity["full"]), *sensitivity["without_year"]]
     d.table(
-        ["Modification du modèle avec prix seuls", "Gain de QLIKE"],
-        [
-            ["Ajouter la part des mouvements négatifs aux amplitudes",
-             decimal(contrasts["downside_on_h0"], 6, signed=True)],
-            ["Ajouter la mémoire signée après la part des mouvements négatifs",
-             decimal(contrasts["signed_on_downside"], 6, signed=True)],
-        ],
-        [615, 245], top=150, step=58, size=17, numeric=True,
+        ["Année retirée", "Origines restantes", "VIX ajouté", "Mémoire signée", "Direct vs VIX recalibré"],
+        [[row["annee"], str(row["n"]),
+          *[decimal(row[key], 5, signed=True) for key in ("vix", "signed", "direct")]]
+         for row in scenarios],
+        [146, 155, 159, 178, 222], top=150, step=36, size=16, numeric=True,
     )
-    d.note(
-        50, 350, "Lecture",
-        "Un écart positif favorise le modèle avec la variable ajoutée. Ces résultats secondaires "
-        "décrivent les mêmes 61 origines, sans validation indépendante.", 840,
-    )
-    d.end("Pseudo-test SPX 2022–2026. Deux comparaisons emboîtées du Ridge hybride sur les mêmes dates.")
+    d.text(50, 418, "L’ajout du VIX au Ridge hybride conserve un gain moyen dans les cinq contrôles.", 16, bold=True)
+    d.text(50, 453, "Un gain positif correspond à une QLIKE plus faible pour la variante évaluée.", 15, color=MUTED)
+    d.end("Pseudo-test SPX 2022–2026. Moyennes pondérées par le nombre d’origines, à partir de l’archive.")
 
     d.start("Conclusion", "Ce que l’on peut retenir pour mesurer le risque", dark=True)
     for top, heading, body in (

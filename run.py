@@ -1,17 +1,22 @@
 """Read the original SPX archive or reproduce it with exactly the authorised files."""
 import argparse
+from importlib.metadata import version
 import json
 from pathlib import Path
+import platform
 import tempfile
 import sys
 
-from threadpoolctl import threadpool_limits
+import pandas as pd
+from threadpoolctl import threadpool_info, threadpool_limits
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
+from course_research.evidence import check_reproduction, explain_origin, key_proof
 from course_research.licensed_data import _download, _institution_url, load_licensed
-from volatility_ml.data import RAW, digest, load, make_panel
-from volatility_ml.pipeline import predict_folds, select, summarize
+from volatility_ml.data import H1, RAW, VIX, digest, load, make_panel
+from volatility_ml.models import qlike
+from volatility_ml.pipeline import circular_interval, predict_folds, select, summarize
 
 SCOPE = "historical_spx_educational_ml"
 
@@ -78,9 +83,52 @@ def _acquire_exact(destination, urls):
         staging.rename(destination)
 
 
-def reproduction(directory=None, *, permission=None, acquire=False):
+def archived_keys(history):
+    path = ROOT / "results/cles_historiques.json"
+    receipt_path = ROOT / "results/reproduction_historique.json"
+    if not path.is_file() or not receipt_path.is_file():
+        return None
+    evidence = json.loads(path.read_text())
+    receipt = json.loads(receipt_path.read_text())
+    frozen = history["provenance"]["frozen"]
+    originals = receipt["reproduction_apple_arm64_openblas"]["sha256"]
+    if (
+        evidence["version"] != 1
+        or evidence["configuration_sha256"] != frozen["config"]
+        or receipt["snapshot"] != frozen
+        or evidence["source_sha256"] != {name: row["original"] for name, row in originals.items()}
+        or any(evidence["keys"][field] != history["main"][field] for field in ("n_main", "n_daily"))
+    ):
+        raise ValueError("Les preuves de clés ne sont pas rattachées à l'archive attendue.")
+    return evidence
+
+
+def paired_diagnostics(main, cfg, summary):
+    results = {}
+    models = {
+        "VIX_increment": ("ridge_h1", "ridge_h1_vix"),
+        "Ridge_direct_vs_VIX_calibrated": ("vix_calibrated", "ridge_direct_h1_vix"),
+    }
+    for key, (baseline, challenger) in models.items():
+        difference = qlike(main.y, main[baseline]) - qlike(main.y, main[challenger])
+        interval = summary["primary_interval"] if key == "VIX_increment" else circular_interval(
+            difference, cfg["bootstrap_block"], cfg["bootstrap_draws"], cfg["seed"]
+        )
+        results[key] = {
+            "mean": float(difference.mean()), "n": len(difference),
+            "positive": int((difference > 0).sum()), "negative": int((difference < 0).sum()),
+            "yearly": {str(year): float(difference[main.index.year == year].mean())
+                       for year in sorted(set(main.index.year))},
+            "interval": interval,
+        }
+    return results
+
+
+def reproduction(directory=None, *, permission=None, acquire=False, show_row_values=False):
     """Recompute the original benchmark only under the documented data permission."""
     permit = _permission(permission)
+    history = archived()
+    key_receipt = archived_keys(history)
     status = capture_status(directory)
     if status["status"] != "CAPTURE_ORIGINALE_VERIFIEE" and acquire:
         if directory is None:
@@ -90,21 +138,39 @@ def reproduction(directory=None, *, permission=None, acquire=False):
     if status["status"] != "CAPTURE_ORIGINALE_VERIFIEE":
         raise FileNotFoundError("Les trois fichiers locaux ne correspondent pas aux empreintes originales.")
     configuration_file = ROOT / "configs/experiment.json"
-    if digest(configuration_file) != archived()["provenance"]["frozen"]["config"]:
+    if digest(configuration_file) != history["provenance"]["frozen"]["config"]:
         raise ValueError("La configuration historique a été modifiée.")
     cfg = json.loads(configuration_file.read_text())
     prices, audit = load(status["directory"], cfg["end"])
+    if audit != history["input_audit"]:
+        raise ValueError("Contrat de données différent de l’archive.")
     panel = make_panel(prices, cfg)
     with threadpool_limits(limits=1):
         chosen = select(cfg, panel)
-        if chosen["selected"] != archived()["selected"]:
+        if chosen["selected"] != history["selected"]:
             raise ValueError("La sélection diffère de la version archivée.")
         predictions, folds = predict_folds(cfg, panel, chosen["selected"])
         summary = summarize(cfg, predictions, folds)
-    if summary["n_main"] != archived()["main"]["n_main"]:
-        raise ValueError("Le nombre d'origines principales diffère de l'archive.")
-    return {"mode": "RECALCUL_SUR_CAPTURE_ORIGINALE", "inputs": audit, "selection": chosen,
-            "evaluation": summary}
+        backend = sorted({item["internal_api"] for item in threadpool_info() if item["user_api"] == "blas"})
+    keys = key_proof(predictions)
+    if not pd.DatetimeIndex(predictions.label_end).equals(pd.DatetimeIndex(panel.loc[predictions.index, "label_end"])):
+        raise ValueError("Les maturités des prévisions diffèrent du calendrier de la cible.")
+    main = predictions.loc[predictions.main]
+    paired = paired_diagnostics(main, cfg, summary)
+    verification = check_reproduction(history, key_receipt, chosen, summary, keys, paired)
+    original = main.iloc[0]
+    fold = next(row for row in folds if row["year"] == original.name.year)
+    result = {
+        "mode": "RECALCUL_SUR_CAPTURE_ORIGINALE", "inputs": audit, "selection": chosen,
+        "evaluation": summary, "paired": paired, "verification": verification,
+        "example": explain_origin(panel.index, original.name, original.label_end, fold, cfg),
+        "runtime": {"python": platform.python_version(), "arch": platform.machine(), "blas": backend,
+                    **{pkg: version(pkg) for pkg in ("numpy", "scipy", "scikit-learn", "pandas")}},
+    }
+    if show_row_values:
+        cols = [*H1, VIX, "y"]
+        result["local_row_values"] = panel.loc[original.name, cols].astype(float).to_dict()
+    return result
 
 
 def main():
@@ -131,13 +197,17 @@ def main():
         parser.error("--acquerir exige --recalculer et --autorisation")
     if args.recalculer:
         result = reproduction(args.donnees, permission=args.autorisation, acquire=args.acquerir)
-        result = {"mode": result["mode"], "evaluation": result["evaluation"]["main_metrics"]}
+        result = {"mode": result["mode"], "verification": result["verification"],
+                  "runtime": result["runtime"], "evaluation": result["evaluation"]["main_metrics"]}
     else:
         hist = archived()
         result = {"mode": "RESULTATS_HISTORIQUES_ARCHIVES", "data": capture_status(args.donnees),
                   "main_qlike": {k:m["QLIKE"] for k, m in hist["main"]["main_metrics"].items()}}
     print(json.dumps(result, indent=2, ensure_ascii=False, default=str))
+    if args.recalculer and result["verification"]["status"] != "REPRODUCTION_VERIFIEE":
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

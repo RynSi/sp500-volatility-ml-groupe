@@ -495,6 +495,39 @@ L’hybride H1+VIX perd 0,014238 face à la version directe. EWMA recalibrée pe
 
 Le lot principal contient 24 fits de sélection, puis 45 fits ML et cinq calibrations GARCH pour les cinq années évaluées. Les facteurs de niveau sont des estimations scalaires supplémentaires, sans optimisation itérative. Le nombre de fits ne mesure pas le nombre de preuves indépendantes.
 
+### 10.5 Stabilité annuelle et retrait d’une année à tour de rôle
+
+L’écart apparié d’une origine est la perte de la référence moins celle de la variante. Une valeur positive est favorable à la variante. Le contraste principal ajoute le VIX au même Ridge hybride. Les deux autres colonnes sont des diagnostics secondaires : ajout de la mémoire signée après la part baissière, puis Ridge direct avec VIX face au VIX recalibré seul.
+
+On note $n_y$ le nombre d’origines de l’année $y$ et $\bar d_y$ son gain moyen. Le gain en retirant l’année $k$ s’obtient sans recalculer les prévisions.
+
+$$
+\bar d_{-k}
+= \frac{\displaystyle\sum_{y \ne k}n_y\,\bar d_y}
+       {\displaystyle\sum_{y \ne k}n_y}.
+$$
+
+Cette pondération laisse le même poids à chaque origine conservée. Le retrait est effectué à tour de rôle pour chacune des cinq années. Cette sensibilité décrit des sous-échantillons du même pseudo-test et garde les paramètres d’origine.
+
+| Année | Origines | VIX ajouté | Mémoire signée ajoutée | Ridge direct vs VIX recalibré |
+|---|---:|---:|---:|---:|
+| 2022 | 13 | +0,018498 | −0,003000 | −0,010378 |
+| 2023 | 13 | +0,015724 | −0,017243 | −0,004086 |
+| 2024 | 12 | +0,018775 | +0,010116 | +0,004326 |
+| 2025 | 13 | +0,013379 | +0,071684 | +0,024757 |
+| 2026 | 10 | +0,011612 | +0,000434 | −0,010041 |
+
+| Année retirée | Origines restantes | VIX ajouté | Mémoire signée ajoutée | Ridge direct vs VIX recalibré |
+|---|---:|---:|---:|---:|
+| Aucune | 61 | +0,015741 | +0,013024 | +0,001398 |
+| 2022 | 48 | +0,014995 | +0,017364 | +0,004588 |
+| 2023 | 48 | +0,015746 | +0,021221 | +0,002884 |
+| 2024 | 49 | +0,014999 | +0,013736 | +0,000681 |
+| 2025 | 48 | +0,016381 | −0,002863 | −0,004928 |
+| 2026 | 51 | +0,016551 | +0,015493 | +0,003642 |
+
+Les cinq moyennes restantes sont positives pour le contraste principal. La mémoire signée passe de **+0,013024** à **−0,002863** lorsqu’on retire 2025. Le Ridge direct passe lui aussi à un écart négatif en retirant 2025, et l’intervalle descriptif de son écart traverse zéro sur l’ensemble des dates. Le tableau n’évalue ni la stabilité des coefficients ni une performance en temps réel.
+
 ## 11. Extension H13 : le passé améliore-t-il un modèle déjà ancré sur VIX ?
 
 Le résultat principal ne répond pas à la question réciproque. Ajouter VIX à un modèle historique peut aider sans que l’ajout d’un historique détaillé batte un VIX déjà recalibré. L’extension formule cette réciproque sur le **développement 2019–2021**, après consultation des résultats principaux ; elle ne sert pas à sélectionner un nouveau finaliste.
@@ -583,11 +616,17 @@ SPX est le symbole de l’indice de référence, en particulier pour les options
 
 FRED §II et ses conditions API restreignent l’usage pour développer ou entraîner des logiciels et des systèmes de ML. L’avis de juin 2024 documente déjà la modification. Les mentions SP500 et la licence S&P DJI encadrent la reproduction. Cboe prévoit une demande d’autorisation pour les usages au-delà de sa licence standard. Tiingo §§1.6–1.7 distinguent la rétention, certains modèles internes en fonction du plan et les droits de diffusion. Un groupe et un enseignant doivent pouvoir utiliser l’archive dans le périmètre réellement accordé. Aucun contrat applicable confirmant cet usage pour **les trois fichiers exacts** n’a été retrouvé pendant cette revue. [Conditions FRED](https://fred.stlouisfed.org/legal/terms/) · [Avis FRED](https://fred.stlouisfed.org/news/2024/06/weve-updated-our-terms-of-use-action-requested) · [SP500](https://fred.stlouisfed.org/series/SP500) · [S&P DJI](https://www.spglobal.com/spdji/en/about-us/data-index-licensing/) · [Cboe](https://www.cboe.com/terms) · [Tiingo EOD](https://www.tiingo.com/documentation/end-of-day) · [Tiingo §§1.6–1.7](https://www.tiingo.com/tos/) · [Catalogue WRDS](https://wrds-www.wharton.upenn.edu/pages/about/data-vendors/cboe-chicago-board-options-exchange/)
 
-### Contrat de lecture
+### Contrat de lecture et reproduction
 
-Le parcours par défaut ouvre [projet.ipynb](projet.ipynb), vérifie si la capture locale correspond aux trois SHA256 et affiche les résultats archivés sur les **vraies données**. Aucune série de remplacement n’est générée. Un clone seul contient les preuves agrégées. Le parcours de recalcul s’active avec une autorisation institutionnelle documentée. Le code consigne la déclaration et les empreintes, tandis que le titulaire de la licence établit les droits.
+Le parcours par défaut ouvre [projet.ipynb](projet.ipynb), vérifie si la capture locale correspond aux trois SHA256 et affiche les résultats archivés sur les **vraies données**. Les figures et les diagnostics d’exploration historiques portent leur source. En mode recalcul, la sélection, les métriques et les diagnostics appariés viennent de l’exécution locale. Les diagnostics de développement H4/H13 restent signalés comme historiques.
 
-Le reçu JSON local doit contenir `scope` égal à `historical_spx_educational_ml`, une `permission_reference` qui identifie l’autorisation écrite, et `sha256` égal au dictionnaire `provenance.frozen.raw` de [l’archive](results/historique.json). Le répertoire local contient `SP500.csv`, `VIX_History.csv` et `VIXCLS_crosscheck.csv`. Si l’établissement met la capture exacte à disposition par trois URL HTTPS stables et autorisées, une clé facultative `urls` associe chaque nom de fichier à son URL. `--acquerir` exige une destination explicite et valide le lot avant de l’installer. Une autre série ou un seul octet différent empêche le recalcul.
+L’[attestation des clés](results/cles_historiques.json) relie les originaux de `predictions_local.csv`, `evaluation.json` et `selection.json` aux SHA256 du [reçu historique](results/reproduction_historique.json). Elle contient des empreintes de deux listes ordonnées, les **1 212 origines quotidiennes** et les **61 principales**, avec pour chacune la date de fin de cible et l’indicateur de la grille principale dans la sérialisation. Les dates, effectifs, cinq coupures annuelles et maturités sont comparés exactement. L’attestation expose une seule chronologie pédagogique et aucune prévision individuelle.
+
+**Première origine principale, le 3 janvier 2022.** Les cinq rendements récents commencent le 28 décembre 2021, les vingt le 6 décembre, et les soixante le 8 octobre. Pour former ce premier rendement de la fenêtre longue, il faut la clôture du 7 octobre. Le VIX vient du 31 décembre. La cible prend les rendements du 4 janvier au 1er février. L’ajustement annuel est coupé le 3 janvier et sa dernière cible mûre finit le 31 décembre. Ces dates décrivent des séances. Elles ne certifient pas les heures historiques de réception. Les valeurs de la ligne restent masquées par défaut. Le réglage `AFFICHER_VALEURS_LOCALES` s’utilise en recalcul si les droits couvrent aussi cet affichage.
+
+Pour les comparaisons numériques, le contrôle fixe une tolérance relative de $10^{-8}$ et absolue de $10^{-12}$, ramenée à $10^{-14}$ pour MAE et RMSE sur l’échelle de variance quotidienne. Ces seuils sont bien inférieurs à la précision des résultats présentés et laissent une marge aux arrondis flottants. Les preuves historiques sous Conda/OpenBLAS étaient plus fortes et donnaient des octets identiques sur les prévisions et la sélection. Le lanceur actuel signale les divergences au lieu d’en déduire une reproduction. Sa ligne de commande retourne un code de sortie non nul si le calcul est terminé mais que la concordance reste incomplète. Quand l’attestation de clés manque, il indique que les clés restent sans preuve. Le contrôle actuel compare clés, maturités et résultats agrégés appariés. Il ne certifie pas chaque valeur individuelle de prévision.
+
+Le recalcul s’active avec une autorisation institutionnelle documentée. Le code consigne la déclaration et les empreintes, tandis que le titulaire de la licence établit les droits. Le reçu JSON local doit contenir `scope` égal à `historical_spx_educational_ml`, une `permission_reference` qui identifie l’autorisation écrite, et `sha256` égal au dictionnaire `provenance.frozen.raw` de [l’archive](results/historique.json). Le répertoire local contient `SP500.csv`, `VIX_History.csv` et `VIXCLS_crosscheck.csv`. Si l’établissement met la capture exacte à disposition par trois URL HTTPS stables et autorisées, une clé facultative `urls` associe chaque nom de fichier à son URL. `--acquerir` exige une destination explicite et valide le lot avant de l’installer.
 
 ```bash
 python run.py
@@ -595,7 +634,7 @@ python -m pytest -o pythonpath=src -q
 python run.py --recalculer --donnees data/raw --autorisation data/licencie/autorisation.json
 ```
 
-Sous Apple Silicon, [environment.yml](environment.yml) consigne les builds numériques validés. Le [reçu historique](results/reproduction_historique.json) montre que Conda/OpenBLAS a retrouvé les prévisions et la sélection octet pour octet, avec des temps différents. Les versions NumPy et SciPy identiques installées via pip/Accelerate ne suffisent pas. Près de la contrainte de persistance du GARCH, le pas de différence finie de SLSQP évaluait l’objectif hors domaine, produisant un gradient infini. La procédure historique conserve ses options et s’arrête en cas d’échec. La résolution vérifiée pour cette archive est l’environnement Conda/OpenBLAS. Un gradient analytique pourrait être comparé dans un futur amendement de calcul.
+Sous Apple Silicon, [environment.yml](environment.yml) consigne les builds numériques validés. Conda/OpenBLAS a retrouvé dans la vérification d’origine les prévisions et la sélection octet pour octet, avec des temps différents. Les versions NumPy et SciPy identiques installées via pip/Accelerate ne suffisent pas. Près de la contrainte de persistance du GARCH, le pas de différence finie de SLSQP évaluait l’objectif hors domaine, produisant un gradient infini. La procédure historique conserve ses options et s’arrête en cas d’échec. La résolution vérifiée pour cette archive est l’environnement Conda/OpenBLAS.
 
 ## 14. Ce que le laboratoire transmet au devoir
 
@@ -663,7 +702,7 @@ Pour comparer la courbe brute, les facteurs manuels et la PCA, on conserve le m�
 
 | Fichier | Calcul / preuve |
 |---|---|
-| [run.py](run.py) | Lecture des vraies archives, rapprochement SHA256 et entrée de reproduction autorisée |
+| [run.py](run.py) et [evidence.py](src/course_research/evidence.py) | Contrats de fichiers, lecture des preuves, comparaison du recalcul, synthèse annuelle pondérée |
 | [data.py](src/volatility_ml/data.py) | `load`, `make_panel`, `annual_folds`. Calendrier, rendements, entrées, cible et maturité |
 | [models.py](src/volatility_ml/models.py) | `fit_log_model`, `forecast_log`, `fit_multiplier`, `qlike`, métriques |
 | [garch.py](src/volatility_ml/garch.py) et [pipeline.py](src/volatility_ml/pipeline.py) | Estimation, filtrage, sélection 2019–2021, prévisions annuelles et écarts appariés |
@@ -676,4 +715,7 @@ Le PDF pédagogique du professeur `Course 6 Project`, 21 pages, fixe en pp. 5–
 La remise demande un transfert par le groupe vers le [fork officiel](https://github.com/RynSi/sp500-volatility-ml). La copie de préparation fournit le notebook et le script principal, le cours, les tests, les résultats diffusables sous réserve des droits et les dix diapositives. Le groupe doit compléter la répartition des contributions et trancher le droit de diffuser les résultats dérivés avant un dépôt public.
 
 
-**Vérification de la consolidation.** Les tests de la version initiale ont été exécutés avant archivage. Les 48 contrôles actifs de la version consolidée ont réussi. Les six cellules de code du notebook ont été exécutées dans des noyaux propres, avec la capture reconnue localement et dans une copie sans les fichiers de marché. Les dix diapositives ont été rendues puis inspectées. Ces vérifications concernent le parcours d’archives et les contrats de code. Le recalcul financier n’a pas été relancé dans cette révision.
+**Vérification de la consolidation du commit 21a1e47.** Les tests de la version initiale ont été exécutés avant archivage. Les 48 contrôles actifs de la version consolidée ont réussi. Les six cellules de code du notebook ont été exécutées dans des noyaux propres, avec la capture reconnue localement et dans une copie sans les fichiers de marché. Les dix diapositives ont été rendues puis inspectées. Ces vérifications concernent le parcours d’archives et les contrats de code. Le recalcul financier n’a pas été relancé dans cette révision.
+
+
+**Vérification de cette révision.** Les 54 tests passent depuis une copie propre sans les CSV. Les six cellules de code s’exécutent en consultation. Le parcours d’affichage du recalcul a été exercé avec une doublure issue des agrégats historiques. Aucun apprentissage ni téléchargement n’a été relancé. Les dix diapositives du PDF ont été rendues et inspectées.

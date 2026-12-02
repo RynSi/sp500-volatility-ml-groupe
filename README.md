@@ -6,7 +6,7 @@ Projet collectif de Master 2 · Introduction to Machine Learning · décembre 20
 
 ## Lire et exécuter
 
-- **[projet.ipynb](projet.ipynb)** suit les données, les variables, l’apprentissage et les résultats jusqu’à leur interprétation. Lancer toutes les cellules ouvre l’expérience réelle archivée. Le cahier vérifie l’empreinte des fichiers s’ils sont disponibles localement. Un recalcul intégral nécessite le reçu institutionnel et la capture correspondante.
+- **[projet.ipynb](projet.ipynb)** suit les données, les variables, l’apprentissage et les résultats jusqu’à leur interprétation. Lancer toutes les cellules ouvre l’expérience réelle archivée. Le cahier vérifie l’empreinte des fichiers s’ils sont disponibles localement. Un recalcul intégral nécessite le reçu institutionnel et la capture correspondante. Il affiche son propre statut de rapprochement à l’archive.
 - **[COURS_PROJET.md](COURS_PROJET.md)** réunit les maths, les choix, la littérature et la procédure de reproduction.
 - **[Présentation](presentation/SP500_volatilite_ML.pdf)** et [oral à quatre](presentation/ORAL_ET_QUESTIONS.md).
 - **[Code Python](src)** · [Tests](tests) · [Données et droits](data/README.md) · [Résultats et figures](results).
@@ -22,5 +22,7 @@ Le parcours par défaut lit les résultats de la **même capture SPX/VIX** que l
 ## Résultat à défendre
 
 Sur 61 origines 2022–2026, le VIX améliore le Ridge hybride de **0,231940 à 0,216199** en QLIKE. GARCH obtient **0,213294**, contre **0,298214** pour EWMA. Le Ridge direct atteint **0,201961**. Son écart avec le VIX recalibré (**0,203359**) reste incertain. Les données portent sur le risque, avec un pseudo-test rétrospectif. La courbe à plusieurs maturités reste un protocole, sans résultat de marché.
+
+Le gain de la mémoire signée dépend de 2025. Le [cours §10.5](COURS_PROJET.md#105-stabilité-annuelle-et-retrait-dune-année-à-tour-de-rôle) et la diapositive 9 montrent les résultats après le retrait de chaque année.
 
 Le tag `archive/cours-2026-12-01` conserve la version détaillée antérieure. Le [fork officiel](https://github.com/RynSi/sp500-volatility-ml) est réservé à la remise décidée par le groupe.
