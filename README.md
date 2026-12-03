@@ -10,6 +10,8 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 
 - [Notebook](projet.ipynb) pour suivre la couverture des données, les tests statistiques, la construction d’une ligne, les modèles et les résultats. Les graphiques sont intégrés aux sorties des cellules.
 - [Guide du calcul de A à Z](COURS_PROJET.md#18-suivre-une-prévision-du-fichier-à-la-perte) pour refaire une ligne, suivre les formules et retrouver chaque fonction Python.
+- [Audit final et suite de la recherche](COURS_PROJET.md#19-audit-final-et-prochaine-décision-de-recherche) pour lire les limites et le rôle de chaque source.
+- [Prochaine décision de recherche](CONTINUATION.md) pour reprendre le raccordement des prévisions à une allocation SPY–cash ou arrêter ce lot si les entrées manquent.
 - [Dix diapositives](presentation/SP500_volatilite_ML.pdf) et [notes d’oral](presentation/ORAL_ET_QUESTIONS.md) pour préparer la présentation.
 
 ## Exécuter le parcours d’archives
@@ -40,6 +42,8 @@ Le PDF du cours (p. 17) autorise un notebook ou des scripts Python et encourage 
 
 En recalcul autorisé, renseigner `AUTORISATION` et `DONNEES` dans le notebook, redémarrer le noyau, puis exécuter toutes les cellules dans l’ordre. Le chargement, la construction du panel, les diagnostics, la sélection, les ajustements et les pertes sont exécutés dans des cellules distinctes. La courbe datée et les lignes individuelles demandent l’autorisation couvrant leur affichage et l’option `AFFICHER_VALEURS_LOCALES`. `ACQUERIR=True` est réservé aux URL institutionnelles du reçu et exige un dossier de destination explicite. Pour partager le notebook, utiliser les sorties du mode consultation ou effacer les sorties de la session locale. L’option `AUTORISATION_A20` concerne un lot distinct.
 
+Le notebook et le lanceur comparent les origines, maturités et coupures attestées avant les ajustements. Ils contrôlent de nouveau les clés de prévision, Y20 et EWMA avant le calcul des pertes.
+
 ## Résultat à défendre
 
 Sur 61 origines 2022–2026, le VIX améliore le Ridge hybride de **0,231940 à 0,216199** en QLIKE. GARCH obtient **0,213294**, contre **0,298214** pour EWMA. Le Ridge direct atteint **0,201961**. Son écart avec le VIX recalibré (**0,203359**) reste incertain. Les données portent sur le risque, avec un pseudo-test rétrospectif. La courbe à plusieurs maturités reste un protocole, sans résultat de marché.
@@ -49,6 +53,8 @@ Sur la grille quotidienne historique, le gain du VIX demeure positif (+0,014286)
 Le gain de la mémoire signée dépend de 2025. Le [cours §10.5](COURS_PROJET.md#105-stabilité-annuelle-et-retrait-dune-année-à-tour-de-rôle) et la diapositive 9 montrent les résultats après le retrait de chaque année.
 
 Le [cours §16.2](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) documente la nouvelle comparaison, qui ajoute une seule variable mesurant la répartition des mouvements. Le code est testé sur des cas algébriques. L’autorisation couvrant ce nouvel entraînement reste à obtenir. Le [cours §16.1](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) décrit séparément l’estimateur d’apprentissage direct sous QLIKE.
+
+Le §20 du [cours](COURS_PROJET.md) convertit une prévision de variance en règle d’exposition à SPY, avec un solde en cash USD et des frais explicites. Le notebook présente le calendrier et utilise le même moteur que `python run.py --portefeuille data/licencie/portfolio.json`. Aucun backtest de marché de ce lot n’est disponible. Le SPY local couvre 59 des 61 fenêtres, et le cash USD apparié ainsi que le reçu d’usage restent à établir. Le [contrat des entrées économiques](data/README.md) détaille les fichiers attendus.
 
 ## Travailler à quatre et préparer la remise
 

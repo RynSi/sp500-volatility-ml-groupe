@@ -149,6 +149,9 @@ def test_real_annual_fit_and_verification_using_separate_functions(monkeypatch):
         "paired": {key: value | {"intervals": {"3": value["interval"]}} for key, value in paired.items()},
     }
     receipt = {"keys": key_proof(predictions), "annual_folds": fold_dates(fits)}
+    _, principal, keys, audits = entry.historical_plan(panel, cfg, receipt)
+    assert principal.equals(predictions.main)
+    assert keys == receipt["keys"] and audits == receipt["annual_folds"]
     result = entry.historical_evaluation(panel, cfg, {}, history, receipt, initial, chosen, predictions, fits)
     assert result["verification"]["status"] == "REPRODUCTION_VERIFIEE"
     assert result["verification"]["grille_dense"] == "VERIFIEE"
@@ -160,3 +163,32 @@ def test_real_annual_fit_and_verification_using_separate_functions(monkeypatch):
         corrupted.loc[corrupted.index[0], column] += delta
         with pytest.raises(ValueError, match=message):
             entry.historical_evaluation(panel, cfg, {}, history, receipt, initial, chosen, corrupted, fits)
+    wrong_grid = predictions.copy()
+    wrong_grid.loc[wrong_grid.index[:2], "main"] = [False, True]
+    assert wrong_grid.main.sum() == predictions.main.sum()
+    with pytest.raises(ValueError, match="origines et coupures attestées"):
+        entry.historical_evaluation(panel, cfg, {}, history, receipt, initial, chosen, wrong_grid, fits)
+
+
+def test_cli_refuses_calendar_with_same_counts_before_first_fit(monkeypatch):
+    import run as entry
+
+    cfg = CONFIG | dict(test_start="2020-01-01", end="2020-12-31")
+    prices = invented()
+    panel = make_panel(prices, cfg)
+    folds, _, keys, audits = entry.historical_plan(panel, cfg, None)
+    receipt = {"keys": keys, "annual_folds": audits}
+    altered = panel.copy()
+    row = folds[0][3].index[0]
+    altered.loc[row, "label_end"] += pd.Timedelta(days=1)
+    _, _, changed, _ = entry.historical_plan(altered, cfg, None)
+    assert (changed["n_main"], changed["n_daily"]) == (keys["n_main"], keys["n_daily"])
+    assert changed["main_sha256"] != keys["main_sha256"]
+
+    monkeypatch.setattr(entry, "archived_keys", lambda history: receipt)
+    monkeypatch.setattr(entry, "archived_daily", lambda history, keys: None)
+    monkeypatch.setattr(entry, "historical_prices", lambda *a, **k: (prices, cfg, {}))
+    monkeypatch.setattr(entry, "make_panel", lambda *a: altered)
+    monkeypatch.setattr(entry, "historical_selection", lambda *a: pytest.fail("Un ajustement a commencé"))
+    with pytest.raises(ValueError, match="attestation historique"):
+        entry.reproduction(permission="fixture")

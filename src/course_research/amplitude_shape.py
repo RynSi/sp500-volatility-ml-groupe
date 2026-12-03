@@ -3,8 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from course_research.evidence import aggregate_differences, fold_dates, key_proof
-from volatility_ml.data import annual_folds
+from course_research.evidence import aggregate_differences, historical_plan, key_proof
 from volatility_ml.models import estimator, fit_log_model, fit_multiplier, forecast_log, metrics, qlike
 from volatility_ml.pipeline import MODEL_SPECS, circular_interval
 
@@ -28,41 +27,19 @@ def amplitude_shape(returns):
 
 def paired_folds(panel, cfg, receipt):
     """Check all eligible rows and the historical origin proof before any fit."""
-    if not panel.index.is_unique or not panel.index.is_monotonic_increasing:
-        raise ValueError("Le calendrier de comparaison doit être trié et unique.")
     if cfg["horizon"] != WINDOW:
         raise ValueError("La comparaison est définie sur Y20.")
     if not receipt:
         raise ValueError("L’attestation des clés historiques est nécessaire.")
 
-    start, end = cfg["test_start"], cfg["end"]
     panel = panel.assign(**{FEATURE: amplitude_shape(panel.r)})
-    folds = list(annual_folds(panel, start, end, WINDOW, spacing=1))
-    principal = {
-        date
-        for _, _, _, sample in annual_folds(panel, start, end, WINDOW)
-        for date in sample.index
-    }
-    if not folds:
-        raise ValueError("Aucune fenêtre annuelle appariée.")
-
-    parts, audits, training_keys = [], [], {}
-    for year, cut, train, daily in folds:
-        if not (train.label_end < cut).all():
-            raise ValueError(f"Cibles d’apprentissage non mûres en {year}.")
+    folds, principal, keys, audits = historical_plan(panel, cfg, receipt)
+    training_keys = {}
+    for year, _, train, daily in folds:
         if not (np.isfinite(train[FEATURE]).all() and np.isfinite(daily[FEATURE]).all()):
             raise ValueError(f"La variable d’amplitude ferait perdre des lignes en {year}.")
-        audit = dict(year=year, fit_cut=cut.date().isoformat(),
-                     max_train_label_end=train.label_end.max().date().isoformat(),
-                     n_train=len(train), n_daily=len(daily))
-        audits.append(audit)
         training_keys[str(year)] = key_proof(train[["label_end"]].assign(main=False))["daily_sha256"]
-        parts.append(daily[["label_end"]].assign(main=daily.index.isin(principal)))
-    evaluation_keys = pd.concat(parts)
-    keys = key_proof(evaluation_keys)
-    if keys != receipt["keys"] or fold_dates(audits) != receipt["annual_folds"]:
-        raise ValueError("Les origines, maturités ou fenêtres diffèrent de l’attestation historique.")
-    return folds, evaluation_keys.main, keys, audits, training_keys
+    return folds, principal, keys, audits, training_keys
 
 
 def _scores(frame):

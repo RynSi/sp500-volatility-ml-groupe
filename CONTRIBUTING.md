@@ -1,8 +1,10 @@
 # Travail du groupe et remise
 
-## Rejoindre le dépôt privé
+## Obtenir l’accès en écriture au dépôt du groupe
 
-1. Connecté au compte propriétaire, ouvrir les [paramètres d’accès du dépôt privé](https://github.com/RynSi/sp500-volatility-ml-groupe/settings/access).
+Le dépôt du groupe est public. Le lien suffit pour consulter les fichiers. Le propriétaire invite les personnes qui doivent pouvoir pousser leurs modifications.
+
+1. Connecté au compte propriétaire, ouvrir les [paramètres d’accès du dépôt du groupe](https://github.com/RynSi/sp500-volatility-ml-groupe/settings/access).
 2. Dans **Collaborators**, cliquer sur **Add people**, sélectionner le pseudo GitHub du camarade, puis confirmer **Add … to this repository**. Répéter pour chacun des trois comptes.
 3. Demander à chacun d’accepter son invitation depuis son compte GitHub. Il peut ensuite ouvrir le [dépôt du groupe](https://github.com/RynSi/sp500-volatility-ml-groupe), consulter les fichiers et pousser ses modifications.
 
@@ -12,7 +14,7 @@ La page **Collaborators** permet de vérifier si chaque invitation est encore en
 
 Les quatre lots proposés couvrent les données et le calendrier, les variables et la littérature, les modèles et l’évaluation, puis la discussion et la présentation. Le groupe attribue les rôles réels et revoit chaque partie à deux. Chaque membre présente une partie et peut expliquer les unités, les coupures et les conclusions. Renseigner les contributions réelles avant remise.
 
-Créer une branche depuis `main` pour chaque changement et ouvrir une pull request dans le dépôt privé. Indiquer l’hypothèse, les tests et la période consultée quand un changement affecte l’expérience. Un changement motivé par des performances déjà consultées reste exploratoire.
+Créer une branche depuis `main` pour chaque changement et ouvrir une pull request dans le dépôt du groupe. Indiquer l’hypothèse, les tests et la période consultée quand un changement affecte l’expérience. Un changement motivé par des performances déjà consultées reste exploratoire.
 
 ## Valider l’export avant le 6 décembre 2026
 

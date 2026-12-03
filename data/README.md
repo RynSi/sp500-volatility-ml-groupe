@@ -15,3 +15,26 @@ La reproduction exacte demande deux choses. Il faut une permission écrite couvr
 3. Lancer d’abord `python run.py --donnees data/raw` pour contrôler les empreintes. Un fichier équivalent dont l’empreinte diffère relève d’un nouveau lot. Les résultats d’origine restent accessibles par le parcours archive.
 
 Le parcours `--amplitudes` utilise une capture locale et un reçu dont le champ `scope` vaut `spx_amplitude_shape_educational_ml`. La référence écrite indiquée doit couvrir cette nouvelle comparaison. Un reçu limité à la reproduction historique couvre un autre usage. Le lanceur vérifie les empreintes et le contenu du reçu. Le détenteur des droits établit la portée de l’autorisation. [Protocole et commande](../COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances)
+
+## Entrées du lot économique SPY–cash
+
+Le lot utilise les prévisions SPX du fichier d’évaluation par date dont l’empreinte est attestée. Il ne refait aucun fit. Le fichier d’exécution SPY–cash provient d’un flux autorisé distinct, en USD, sur le calendrier XNYS. La première ouverture simulée est le 5 janvier 2022 et la dernière liquidation le 16 novembre 2026. Pour calibrer le témoin fixe, il faut la continuité à partir du 4 janvier 2021.
+
+Le CSV d’exécution doit avoir exactement quatre colonnes dans cet ordre. Chaque ligne représente une séance.
+
+| Colonne | Convention |
+|---|---|
+| `session` | Date de séance XNYS, ISO AAAA-MM-JJ, unique et croissante |
+| `open_usd` | Prix de marché SPY à l’ouverture, positif, source indiquée |
+| `spy_gross` | Facteur de rendement total entre cette ouverture et la suivante. Splits et distributions traités une seule fois, selon la convention de réinvestissement documentée. |
+| `cash_gross` | Facteur de cash en USD pour le même intervalle, calendrier monétaire rapproché et jours non ouvrés traités. |
+
+La dernière ligne fournit un cours d’ouverture. Ses deux facteurs ne sont pas utilisés. Les chemins relatifs sont résolus depuis le manifeste. Le fichier privé de prévisions contient `origin`, `label_end`, `main`, `stress` et les sept colonnes attestées du modèle. La preuve d’identité porte sur l’archive complète, avec 61 dates principales et 1 212 quotidiennes. L’index XNYS est reconstruit avant contrôle de couverture. Le moteur n’impute ni prix ni rendement cash.
+
+Le manifeste local contient `scope` égal à `spx_forecast_spy_cash_economic_research`, `config_sha256` égal à l’empreinte de `configs/portfolio.json`, `execution_contract` égal à `SPY_USD_open_to_open_total_return_and_USD_cash_gross` et `cash_definition` décrivant le taux, son calendrier et sa convention de calcul. L’objet `rights` donne les références écrites pour `forecasts`, `spy_execution`, `cash` et `derived_aggregates`. Les deux entrées `forecasts` et `execution` ont chacune `path`, `sha256` et `source`. Le code vérifie ce rattachement. Le détenteur des droits détermine l’autorisation réelle. Éviter de copier le reçu, les prix et les trajectoires dans Git.
+
+```bash
+python run.py --portefeuille data/licencie/portfolio.json
+```
+
+Le parcours fait le même calcul dans le notebook via `MANIFESTE_PORTEFEUILLE`. Il reste inactif en consultation. Le dernier SPY local repéré n’atteint pas la liquidation et aucun reçu complet n’est disponible. [Protocole économique et audit](../COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash)

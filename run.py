@@ -13,7 +13,8 @@ from threadpoolctl import threadpool_info, threadpool_limits
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from course_research.evidence import (
-    aggregate_differences, check_reproduction, explain_origin, key_proof, validate_dense_evidence,
+    aggregate_differences, check_reproduction, explain_origin, fold_dates, historical_plan, key_proof,
+    validate_dense_evidence,
 )
 from course_research.licensed_data import _download, _institution_url, load_licensed
 from course_research.reporting import PAIRED_MODELS
@@ -176,6 +177,7 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
     daily = archived_daily(history, key_receipt)
     prices, cfg, audit = historical_prices(directory, history, permission=permission, acquire=acquire)
     panel = make_panel(prices, cfg)
+    historical_plan(panel, cfg, key_receipt)
     with threadpool_limits(limits=1):
         chosen = historical_selection(cfg, panel, history)
         predictions, folds = predict_folds(cfg, panel, chosen["selected"])
@@ -194,6 +196,8 @@ def historical_evaluation(panel, cfg, audit, history, key_receipt, daily, chosen
         raise ValueError("Les maturités des prévisions diffèrent du calendrier de la cible.")
     if not predictions[["y", "ewma"]].equals(rows[["y", "ewma"]]):
         raise ValueError("La cible ou la référence EWMA des prévisions diffère du panel courant.")
+    if key_receipt is not None and (keys != key_receipt["keys"] or fold_dates(folds) != key_receipt["annual_folds"]):
+        raise ValueError("Les prévisions n’utilisent pas les origines et coupures attestées.")
     summary = summarize(cfg, predictions, folds)
     backend = sorted({item["internal_api"] for item in threadpool_info() if item["user_api"] == "blas"})
     main = predictions.loc[predictions.main]
@@ -261,12 +265,28 @@ def amplitude_comparison(directory=None, *, permission=None):
     }
 
 
+def portfolio_study(manifest):
+    """Use attested forecasts and separate licensed SPY/cash data without any model refit."""
+    from course_research.portfolio import portfolio_comparison
+    from course_research.portfolio_input import load_portfolio_inputs
+
+    configuration = (ROOT / "configs/portfolio.json").read_bytes()
+    history = archived()
+    forecasts, execution, sessions, proofs = load_portfolio_inputs(
+        manifest, configuration, history, archived_keys(history),
+    )
+    with threadpool_limits(limits=1):
+        results = portfolio_comparison(forecasts, execution, sessions, json.loads(configuration))
+    return {"mode": "PORTEFEUILLE_EXPLORATOIRE_SPY_CASH", "proofs": proofs, "portfolio": results}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--courbe", type=Path, help="Manifeste SPX et cinq maturités sous autorisation.")
     modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
     modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
+    modes.add_argument("--portefeuille", type=Path, help="Manifeste local et autorisé pour le lot SPY-cash.")
     parser.add_argument("--donnees", type=Path, help="Dossier local des trois fichiers d’origine.")
     parser.add_argument("--autorisation", type=Path, help="Reçu d’usage correspondant au mode demandé.")
     parser.add_argument("--acquerir", action="store_true", help="Acquérir les fichiers institutionnels autorisés.")
@@ -285,7 +305,14 @@ def main():
         return
     if args.acquerir and not args.recalculer:
         parser.error("--acquerir exige --recalculer et --autorisation")
-    if args.amplitudes:
+    if args.portefeuille:
+        if args.autorisation or args.donnees:
+            parser.error("--portefeuille lit les autorisations et les données dans son manifeste")
+        try:
+            result = portfolio_study(args.portefeuille)
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Comparaison économique interrompue. {error}\n")
+    elif args.amplitudes:
         try:
             result = amplitude_comparison(args.donnees, permission=args.autorisation)
         except (ValueError, FileNotFoundError) as error:
@@ -300,7 +327,7 @@ def main():
         hist = archived()
         result = {"mode": "RESULTATS_HISTORIQUES_ARCHIVES", "data": capture_status(args.donnees),
                   "main_qlike": {k:m["QLIKE"] for k, m in hist["main"]["main_metrics"].items()}}
-    print(json.dumps(result, indent=2, ensure_ascii=False, default=str))
+    print(json.dumps(result, indent=2, ensure_ascii=False, default=str, allow_nan=False))
     if args.recalculer and result["verification"]["status"] != "REPRODUCTION_VERIFIEE":
         return 1
     return 0

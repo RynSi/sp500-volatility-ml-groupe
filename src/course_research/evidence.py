@@ -6,6 +6,7 @@ from math import fsum, isclose, isfinite
 import pandas as pd
 
 from course_research.reporting import PAIRED_MODELS
+from volatility_ml.data import annual_folds
 
 # Applied only to aggregates. Dates, counts and key fingerprints must agree exactly.
 REL_TOL = 1e-8
@@ -41,6 +42,32 @@ def fold_dates(folds):
     """Public version of the annual training audit, limited to dates and counts."""
     fields = ("year", "fit_cut", "max_train_label_end", "n_train", "n_daily")
     return [{field: fold[field] for field in fields} for fold in folds]
+
+
+def historical_plan(panel, cfg, key_receipt):
+    """Check both origin grids and the annual cutoffs before fitting an estimator."""
+    if not panel.index.is_unique or not panel.index.is_monotonic_increasing:
+        raise ValueError("Le calendrier de comparaison doit être trié et unique.")
+    start, end, horizon = cfg["test_start"], cfg["end"], cfg["horizon"]
+    folds = list(annual_folds(panel, start, end, horizon, spacing=1))
+    principal = {
+        date for _, _, _, sample in annual_folds(panel, start, end, horizon) for date in sample.index
+    }
+    if not folds or not principal:
+        raise ValueError("Aucune grille principale ou quotidienne admissible.")
+    parts, audits = [], []
+    for year, cut, train, daily in folds:
+        if not (train.label_end < cut).all():
+            raise ValueError(f"Cibles d’apprentissage non mûres en {year}.")
+        audits.append(dict(year=year, fit_cut=cut.date().isoformat(),
+                           max_train_label_end=train.label_end.max().date().isoformat(),
+                           n_train=len(train), n_daily=len(daily)))
+        parts.append(daily[["label_end"]].assign(main=daily.index.isin(principal)))
+    identities = pd.concat(parts)
+    keys = key_proof(identities)
+    if key_receipt is not None and (keys != key_receipt["keys"] or audits != key_receipt["annual_folds"]):
+        raise ValueError("Les origines, maturités ou fenêtres diffèrent de l’attestation historique.")
+    return folds, identities.main, keys, audits
 
 
 def explain_origin(calendar, origin, label_end, fold, cfg):

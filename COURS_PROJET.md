@@ -1042,3 +1042,139 @@ Moreira et Muir (§I, équation 1) réduisent l’exposition à des facteurs lor
 ### 18.7 Vérification du cahier et limites de la reproduction
 
 Les 23 cellules ont été exécutées dans Jupyter en consultation, avec l’attestation de dates présente puis absente. La consultation conserve 12 graphiques d’archives et d’exemples algébriques. Le chemin de recalcul a aussi été exécuté de bout en bout avec trois CSV techniques temporaires construits hors dépôt. Les fonctions de lecture, de transformation, de test statistique, de sélection, de calibration GARCH, d’ajustement des modèles ML et de score ont réellement fonctionné. Seuls les lecteurs des preuves historiques ont reçu une attestation technique dédiée à cette fixture. Aucun résultat de la fixture ne figure dans le notebook partagé. Le téléchargement institutionnel et le recalcul sur la capture de marché originale restent conditionnés par l’autorisation. Les 77 tests du dépôt contrôlent notamment le refus d’acquérir sous une configuration modifiée et le refus de calculer les pertes si Y20, EWMA ou les maturités divergent du panel courant. Les sept blocs d’équations de la section 18 ont été composés hors ligne et inspectés.
+
+## 19. Audit final et prochaine décision de recherche
+
+### 19.1 Ce que le projet permet de défendre
+
+| Élément audité | Ce que l’on peut conclure | Limite qui compte pour la suite |
+|---|---|---|
+| Distribution et disponibilité des données | Le cahier expose les résultats agrégés et permet une reproduction sur la capture exacte. Les dates, les colonnes, l’échelle et les empreintes des trois sources sont documentées. | L’accès de l’enseignant et l’usage de la capture se vérifient séparément. Les dates de séance n’attestent pas l’heure historique de réception. |
+| Chronologie et appariement | Avant la sélection, le notebook et le lanceur rapprochent les deux empreintes d’origines et de maturités ainsi que les coupures et effectifs annuels. Avant le score, ils vérifient à nouveau les clés produites et l’égalité de Y20 et EWMA avec le panneau. Le lot A20 utilise le même contrôle. | Les clés publiées attestent les origines évaluées et les fins de cible. Pour l’apprentissage historique, l’attestation donne les coupures, fins maximales de cible et comptes par année. Elle ne contient pas l’empreinte de chaque ligne d’apprentissage. |
+| Résultat central | Le VIX améliore le Ridge hybride sur les deux grilles. Le VIX recalibré est un témoin compétitif et le Ridge direct ne le domine pas de manière convaincante. | Les 61 dates espacées restent la grille principale. Les 1 212 origines quotidiennes ont des cibles recouvrantes. Les deux grilles appartiennent à une période déjà examinée. |
+| Apport des variables et des modèles | Le signe et la part baissière ont un apport conjoint fragile après VIX. La forêt donne la meilleure erreur absolue annualisée, tandis que le classement QLIKE favorise davantage les références simples. | Changer l’estimateur, la cible et les entrées ensemble empêcherait d’attribuer l’écart. A20 réserve une comparaison à une seule colonne. |
+| Utilité pour un portefeuille | L’amélioration porte sur la prévision de l’amplitude. Un exercice séparé pourrait évaluer son utilité pour dimensionner un signal de rendement à exécution et coûts identiques. | Un résultat QLIKE ne donne ni rendement net, ni alpha. Voir §18.6. |
+
+Le détail du contrat est une identité de calendrier. L’empreinte combine, dans l’ordre, la date d’origine, la fin de Y20 et l’indicateur de présence dans la grille principale. Le test modifie une maturité en conservant exactement les mêmes effectifs. L’empreinte diverge et le lanceur s’arrête avant l’ajustement. Une seconde vérification déplace un indicateur principal entre deux dates en conservant le compte. L’évaluation s’arrête avant les pertes. Sans l’attestation, la consultation affiche les éléments disponibles et indique l’absence de preuve.
+
+### 19.2 Sources qui peuvent changer une décision
+
+| Lecture | Passage consulté et leçon pour ce devoir |
+|---|---|
+| [Bekaert, Xu et Ye, article mis en ligne le 16 novembre 2026](https://doi.org/10.1016/j.ijforecast.2026.09.002) et [code des auteurs](https://github.com/tiangeye/VolatilityForecast-IJFreplication) | Résumé, introduction et disponibilité des données de l’éditeur. Leur HAR logarithmique enrichi de variance implicite reste compétitif dans une vaste comparaison de modèles mensuels. Ils utilisent des variances réalisées intrajournalières. Le résultat renforce notre choix d’un témoin simple avec VIX. Leur dépôt fournit des pseudo-données de structure pour les séries restreintes, sans substitut aux observations financières du devoir. |
+| [Patton et Zhang, 2026](https://public.econ.duke.edu/~ap172/Patton_Zhang_BespokeRV_2026_JoE.pdf) | Introduction, §2 et résultats hors échantillon. Ils structurent une mesure intrajournalière adaptée à un prédicteur et constatent qu’une construction entièrement flexible prédit mal dans leur échantillon. L’idée transférable est de construire une seule caractéristique ciblée et de la comparer à information commune. Leur résultat ne mesure pas A20. |
+| [Ghysels, Santa-Clara et Valkanov](https://rady.ucsd.edu/_files/faculty-research/valkanov/predicting-volatility.pdf) | Résumé, §2.2 et tableau 3. Leur comparaison motive l’examen des amplitudes. L’avantage documenté de la puissance réalisée utilise des rendements à cinq minutes. Notre A20 compare deux moments de rendements quotidiens sur vingt séances. |
+| [Christensen, Siggaard et Veliyev](https://arxiv.org/abs/2601.13014) et [Kılıç, août 2026](https://www.federalreserve.gov/econres/feds/files/2025061r1pap.pdf) | Tableaux 6–7 du premier et §5.1.1, tableau 2 du second. Les arbres bénéficient d’informations enrichies dans le premier. Le second met en avant la dépendance du meilleur modèle à la cible et à l’horizon, avec ARFIMA au délai de 22 jours pour sa volatilité journalière. Ce sont des raisons de conserver des références explicites, pas de transférer leur classement à Y20. |
+| [Patton, QLIKE et proxys](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf) et [Diebold et Mariano, comparaison de prévisions](https://www.nber.org/system/files/working_papers/t0169/t0169.pdf) | Définition de robustesse et propositions de Patton, cadre de comparaison du différentiel de perte de Diebold–Mariano. La qualité du proxy et la dépendance temporelle sont deux questions distinctes. Elles motivent la QLIKE, les écarts appariés et le bootstrap par blocs déjà fixé. |
+| [Bekaert et Hoerova](https://www.nber.org/papers/w18995) | Résumé et décomposition du VIX. Interpréter une prime de variance demande de distinguer risque sous les prix d’options et espérance physique future à horizon compatible. Soustraire la variance historique au VIX au carré ne suffit pas à identifier cette prime. |
+| [Discussion Cross Validated](https://stats.stackexchange.com/questions/443159/what-is-combinatorial-purged-cross-validation-for-time-series-data) et [documentation scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html) | La discussion rend visible le problème de recouvrement des labels. La documentation précise qu’un `gap` est une exclusion en nombre de lignes. Ici on vérifie directement la fin de Y20 et les séances attendues, ce qui résiste mieux aux trous qu’un décalage après filtrage. Ce forum sert à identifier un piège de mise en œuvre. |
+
+### 19.3 Une seule expérience suivante
+
+Le prochain lot tranche si la concentration des amplitudes A20 ajoute de l’information au **Ridge direct H1+VIX**, avec le **VIX recalibré** comme témoin externe. Le chapitre 16.2 fixe la cible, la période et l’estimateur. Avec les droits requis, la comparaison passe par le seul chemin `--amplitudes`, qui vérifie la capture et les témoins avant les ajustements enrichis. En l’absence de reçu d’usage, le projet reste consultable avec ses preuves et ce lot s’arrête sur ce manque. Une courbe VIX, un modèle ARFIMA ou une variation du VIX posent d’autres questions. Les explorer sur les mêmes dates après un éventuel résultat faible d’A20 introduirait une nouvelle sélection sur le pseudo-test.
+
+L’ordre de décision est fixé avant le calcul. Un gain moyen principal nul ou négatif écarte l’ajout dans ce lot. Un gain avec intervalle qui traverse zéro ou une inversion au retrait d’une année reste fragile. Un gain positif, stable dans ces diagnostics et compétitif face au VIX recalibré mérite au plus une validation sur des dates nouvelles. Le lot ne permet aucune conclusion de rentabilité. La grille quotidienne, la MAE et la RMSE servent à expliquer une éventuelle divergence.
+
+La révision finale a passé 78 tests, dont les régressions sur les clés. Les 23 cellules ont été exécutées dans trois parcours. En consultation normale, les douze graphiques sont disponibles. En consultation sans l’attestation de dates, le diagnostic dense est omis et onze graphiques restent disponibles. Le parcours de recalcul sur la fixture technique réussit aussi le contrôle de calendrier et de concordance. Les résultats, données et configurations historiques figurent dans les mêmes archives.
+
+## 20. Utilité économique — de Y20 à une exposition SPY contre cash
+
+### 20.1 La question qui change
+
+Pour un gérant, le problème est de savoir si changer de prévision, en gardant la même règle de décision, améliore **l’utilité nette**. Une QLIKE plus faible peut venir de dates où les deux poids seraient pourtant tous deux plafonnés. Un modèle moins bon en moyenne statistique peut aussi alléger une position avant une perte coûteuse. Ces mécanismes demandent des prix d’exécution, des flux de cash et des frais.
+
+| Approche et lectures contrôlées | Ce qu’on peut reprendre avec un seul ETF |
+|---|---|
+| [Moreira et Muir, §I.B, équations 1–2 et tableau IV](https://amoreira2.github.io/alan-moreira.github.io/VolPortfolios_published.pdf) | Leur règle principale inverse la **variance** passée d’un facteur. Cela s’explique dans le cas moyenne–variance avec rendement attendu constant. Leur facteur d’échelle égalise le risque réalisé ex post. Notre cible de 10 % est fixée avant test et l’inverse de la **volatilité** sert directement à dimensionner le risque. |
+| [Harvey et al., pp. 16–17 et Exhibit 5](https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf) | Sur leurs données américaines, le Sharpe net passe de 0,40 à 0,49 avec une EWMA de demi-vie 20 jours. Les comparaisons égalisent le risque ex post et leurs frais actions sont de 1 pb par notionnel. L’idée transposable est la règle en inverse de volatilité. Les coûts, la période et le rendement excédentaire des instruments diffèrent. |
+| [Cederburg et al., §§4–6 et tableaux 1 et 5](https://www.lehigh.edu/~xuy219/research/COWY.pdf) | Les stratégies gérées battent leur équivalent non géré en Sharpe dans 53 cas sur 103. Les combinaisons estimées en temps réel ne confirment pas une domination systématique. Un alpha de régression ex post et une stratégie à paramètres réellement disponibles répondent à deux questions. |
+| [Bongaerts, Kang et Van Dijk, équations 2–3 et tableaux 1–3](https://repub.eur.nl/pub/130215/Bongaerts-Kang-van-Dijk-Conditional-volatility-targeting-2020-FAJ.pdf) | Le dimensionnement conditionnel aux régimes extrêmes peut réduire la rotation dans leur estimation. Leurs seuils et leur risque de référence sont récursifs, leurs instruments incluent des futures, et l’effet varie selon les marchés. Ici, les régimes restent des diagnostics du même test. |
+| [Fleming, Kirby et Ostdiek, §I.A et §§II–IV](https://www.ruf.rice.edu/~jfleming/pub/jf0102.pdf) | Leur allocation sur trois futures donne un exemple de comparaison à même objectif avec coûts proportionnels. Ici, un ETF et le cash permettent d’isoler l’effet du dimensionnement avec un comparateur fixe. |
+| [Markowitz, pp. 77–83](https://www.ressources-actuarielles.net/EXT/ISFA/1226.nsf/0/697ca5ddd6c6615fc125711c003ebf52/%24FILE/Markowitz_1952.pdf) et [Engle et Colacito, introduction et §2](https://www.stern.nyu.edu/rengle/EngleColacito.pdf) | Plusieurs actifs risqués demanderaient des prévisions de covariance et une décision d’allocation identifiée. Avec un seul actif risqué et un cash déterministe sur l’intervalle, la variance devient celle de l’actif multipliée par le carré de son poids. Le minimum de variance libre serait tout en cash. |
+| [Maillard, Roncalli et Teïletche, résumé et §2](https://ssrn.com/abstract=1271972) et [Ledoit et Wolf, résumé et introduction](https://arxiv.org/abs/1207.5322) | La contribution d’un actif à la variance est son poids multiplié par son risque marginal. Le cash proche du sans-risque ne peut partager également le risque avec SPY. La régularisation des covariances a un intérêt lorsque la dimension augmente. Elle ne résout aucun défaut du test mono-actif. |
+| [Frazzini, Israel et Moskowitz, §II.B et tableau III](https://pages.stern.nyu.edu/~afrazzin/pdf/Trading%20Cost%20of%20Asset%20Pricing%20Anomalies%20-%20Frazzini%2C%20Israel%20and%20Moskowitz.pdf) | Une estimation du coût de capacité requiert des tailles et prix d’ordres, des prix d’arrivée et des exécutions. Nos frais proportionnels sont un scénario borné. À 100 M€, les coûts réels pourraient différer via l’impact et le spread. |
+| [Politiques de portefeuille pour futures, prépublication arXiv de juillet 2026](https://arxiv.org/abs/2607.00475) | Le résumé compare des modèles profonds sur seize futures liquides avec des références simples et souligne le rôle de la rotation après coûts. Aucun de ces résultats ne se transpose aux données SPX–SPY du devoir. |
+
+Le [forum Cross Validated](https://stats.stackexchange.com/questions/443159/what-is-combinatorial-purged-cross-validation-for-time-series-data) a servi à confronter le recouvrement et le décalage. Le calendrier du projet se base sur les fins de cible réelles. Un découpage générique avec un nombre de lignes écartées ne remplace pas ce contrôle lorsque des séances manquent.
+
+### 20.2 Périmètre et décisions figées
+
+Le signal porte sur le SPX. Le rendement économique provient de **SPY en USD**, avec une convention de rendement total entre ouvertures et un cash USD commun. Le fonds vise le rendement prix et dividendes de l’indice avant ses frais. Le ratio brut d’un indice de prix ne peut donc pas servir à valoriser un achat de parts. La poche cash utilise un facteur observé ou un proxy déclaré, par exemple un facteur SOFR composé en ACT/360, réconcilié au calendrier monétaire. SOFR représente un taux garanti de financement et ne suppose pas ce que rémunère un courtier. Les frais du fonds incorporés dans la série ETF ne sont pas soustraits de nouveau. [Fiche State Street](https://www.ssga.com/us/en/individual/etfs/state-street-spdr-sp-500-etf-trust-spy) · [Méthode NY Fed](https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates)
+
+Après la clôture de l’origine, l’entrée simulée est à l’ouverture de la **deuxième** séance suivante. Ce délai réduit la dépendance à un horodatage de réception non observé. Il reste une convention rétrospective. On conserve une détention de vingt séances, de l’ouverture $t+2$ à l’ouverture $t+22$. La cible statistique porte sur les rendements de clôture à clôture de $t+1$ à $t+20$. L’intervalle économique est donc décalé par rapport à Y20 et le rendement ETF n’est jamais utilisé comme cible du modèle SPX. Chaque intervalle n’est détenu qu’une fois. L’ouverture finale liquide SPY contre cash, frais inclus.
+
+Les 61 origines aboutissent à une première entrée le **5 janvier 2022** et à une dernière liquidation le **16 novembre 2026**. Le témoin fixe utilise 252 rendements SPY entre ouvertures qui se terminent au plus tard à l’ouverture de la première origine. Le préfixe requis débute le **4 janvier 2021**. Le témoin calcule un poids une seule fois et le remet à ce niveau aux mêmes dates que les règles dynamiques. Le buy-and-hold achète au début, conserve et liquide à la fin. Les autres règles appliquent le budget annuel de 10 % aux prévisions RV20, EWMA, GARCH, VIX recalibré, Ridge hybride avec et sans VIX et Ridge direct avec VIX. Le contraste principal compare **Ridge direct avec VIX au VIX recalibré**. Le contraste hybride avec et sans VIX isole le changement d’entrée comme dans le lot statistique.
+
+Le budget, le plafond 100 %, le coût de 5 pb par notionnel changé et l’aversion au risque 3 sont des hypothèses fixées avant une lecture des rendements économiques. Les sensibilités changent une hypothèse à la fois. Budgets de 8 % et 12 %, coûts de 0 et 10 pb, plafond de 75 %, aversions 1 et 5, fréquence de dix séances sur les origines quotidiennes attestées et bornes économiques identiques. La comparaison reste longue, financée en cash, avec une seule poche risquée. Aucun coût d’emprunt n’intervient. [Configuration](configs/portfolio.json)
+
+### 20.3 De la prévision au portefeuille autofinancé
+
+Si le modèle prédit une moyenne quotidienne de carrés $\widehat{Y}_t$, l’indicateur de risque annualisé est $\sqrt{252\widehat Y_t}$. Cette racine donne une échelle comparable au budget annuel. Elle ne calcule pas la variance exacte d’un rendement cumulé SPY avec des autocovariances. Avec $0\le w_t\le 1$, la règle calcule
+
+$$
+w_t=\min\!\left\{1,\frac{\sigma^\star}{\sqrt{252\,\widehat Y_t}}\right\}.
+$$
+
+Quand la prévision double sur l’échelle de l’écart-type, le poids non plafonné est divisé par deux. Si le risque prévu tombe sous la cible, le plafond empêche l’usage de levier. Entre deux ordres, la poche SPY et le cash croissent séparément, ce qui fait dériver le poids.
+
+Au moment de la transaction, $V^-$ est la richesse avant frais, $A^-$ la poche SPY et $\kappa$ le coût par unité négociée. Le signe $s$ est celui de l’écart entre le montant cible avant frais et la poche existante. Pour atteindre le poids **après** paiement des frais, l’équation se résout ainsi.
+
+$$
+\begin{aligned}
+s&=\operatorname{sign}(wV^- - A^-),\\[3pt]
+\Delta&=\frac{wV^- - A^-}{1+s\kappa w},\\[3pt]
+V^+&=V^--\kappa|\Delta|,\\[3pt]
+A^+&=wV^+,\qquad C^+=(1-w)V^+.
+\end{aligned}
+$$
+
+Le terme $\Delta$ est l’achat signé. Il est négatif pour une vente. Le rendement total brut de SPY multiplie $A^+$ et le facteur cash brut multiplie $C^+$. Les frais de la liquidation finale sont portés sur le dernier intervalle. Le rendement net d’une ligne divise la richesse finale par la richesse avant transaction à l’ouverture de cette ligne, puis retire 1.
+
+**Illustration à 100 M€ équivalent à change constant.** Si le poids déjà détenu vaut 40 % et la nouvelle cible 60 %, à 5 pb on obtient un achat de 19 994 002 € environ et **9 997 € de frais**, soit approximativement 1 pb du capital. C’est une substitution algébrique, avec richesse 100 M€ et $\Delta=20\,000\,000/(1+0{,}0005\times0{,}60)$. L’illustration ne suppose ni un coût observé pour une telle taille ni un résultat de change. Les écarts réels en euros exigeraient la convention FX.
+
+### 20.4 Évaluation, robustesse et décision
+
+Le moteur part d’une richesse 1. Il calcule le rendement total, le rendement géométrique annualisé, la volatilité, le Sharpe en excès du cash, le Sortino face à zéro excès, le drawdown sur marques d’ouverture, le ratio Calmar, la VaR et ES historiques à 5 % sur un intervalle, les frais en fraction du capital initial, la rotation annualisée, le nombre de trades et l’exposition moyenne. L’erreur de budget mesure l’écart absolu entre la volatilité annualisée observée et 10 %. Les queues restent empiriques et les frais ne mesurent aucun impact observé.
+
+Pour les rendements nets quotidiens $R_t$, l’équivalent certain **arithmétique** annualisé est
+
+$$
+\mathrm{CE}_A(\gamma)=252\!\left(\overline{R}-\frac{\gamma}{2}s_R^2\right).
+$$
+
+On multiplie la moyenne et la variance quotidiennes par 252 comme convention descriptive. Une variance de portefeuille annuel avec dépendances temporelles requerrait un calcul différent. Les différences de CE sont exprimées aussi en points de base annuels. Une estimation de la disposition à payer égale à cette différence vaut uniquement sous l’approximation d’un coût fixe qui déplace la moyenne sans modifier le risque. Les différences de richesse nette peuvent être traduites en euros équivalents à change constant.
+
+Les 2 000 tirages de blocs circulaires de vingt séances rééchantillonnent les **mêmes** dates pour les deux stratégies et recalculent leur CE. Ils gardent les rendements nets déjà obtenus et ne créent pas de frais de rééquilibrage aux frontières des blocs recombinés. L’intervalle est descriptif et conditionnel à cet historique déjà inspecté. Les années retirées, les diagnostics haussier/baissier ex post et les régimes définis avant l’origine aident à voir la concentration des résultats. Les régimes ne choisissent pas les dates de l’expérience. Le test appelle une CE favorable et stable contre le VIX recalibré, sans dégradation importante du contrôle de risque ni dépendance à un niveau de coûts particulier, avant d’envisager une validation future.
+
+### 20.5 Audit des entrées et état du résultat
+
+| Gravité | Contrôle indépendant | Décision |
+|---|---|---|
+| Bloquante pour un score économique | Les dates et l’empreinte des prévisions archivées concordent. Les métadonnées de SPY Tiingo local s’arrêtent le 25 septembre 2026 et couvrent 59 fenêtres complètes sur 61 au délai choisi. Aucun fichier de cash USD apparié ni reçu autorisant cet usage des prévisions et des prix n’a été trouvé. | Aucune performance de marché publiée. Le support complet et les droits couvrant la réutilisation des prévisions, les prix SPY, le cash USD et les agrégats sont requis. |
+| Importante pour la mise en œuvre | Les OHLC ajustés des splits, les distributions et le rendement total sont des objets distincts. La dernière souscription a une documentation d’usage interne. Les conditions Tiingo actuelles encadrent rétention, backtests et partage. | Consulter la licence applicable plutôt que réutiliser par défaut ce snapshot. Aucun historique de prix ni trajectoire reconstituable dans ce dépôt public. [Tiingo, §§1.6–1.7](https://www.tiingo.com/tos/) |
+| Importante pour l’interprétation | L’heure de réception de la clôture n’est pas observée. Le coût d’ouverture dépendra de la taille et la réalisation du budget n’est pas garantie, même avec une QLIKE meilleure. | Conserver le délai, les coûts en scénarios et les plafonds. Une preuve prospective et un modèle de coût sont nécessaires avant une décision de trading. |
+
+Le notebook et le terminal appellent tous deux le même service dans [run.py](run.py). [portfolio_input.py](src/course_research/portfolio_input.py) contrôle le manifeste, les empreintes, les types et les séances. [portfolio.py](src/course_research/portfolio.py) applique les règles, comptabilise les flux, calcule les métriques et les sensibilités. Les [tests techniques](tests/test_portfolio.py) vérifient l’autofinancement, la dérive, les coûts, la concordance sur le support et le refus lorsque les entrées sont incomplètes. Le code calcule les rendements dans un lot autorisé. Le cahier partagé livre l’état du test et la méthode. Il ne contient aucun résultat économique inventé.
+
+### 20.6 Bilan des corrections et lecture pour la gestion
+
+| Question | Avant cette révision | Après cette révision |
+|---|---|---|
+| Quelles dates peuvent servir à l’apprentissage ? | Les métriques et les prévisions pouvaient être rapprochées en fin de calcul. | Les deux parcours contrôlent les clés, les maturités et les coupures attestées avant les fits, puis les clés et cibles des sorties avant les pertes. Un même nombre de lignes ne suffit plus. |
+| Comment mesurer l’apport du VIX ? | Les comparaisons agrégées existaient. | La lecture du notebook relie les pertes au même modèle avec et sans VIX, affiche les deux grilles et distingue le contraste principal des diagnostics sur la mémoire signée et le Ridge direct. Les valeurs historiques sont conservées. |
+| La meilleure perte donne-t-elle une meilleure allocation ? | La comparaison s’arrêtait à la qualité de prévision. | Le score économique est défini hors échantillon, net de frais et sur support commun. Le moteur, le calendrier d’exécution et la mesure d’équivalent certain sont vérifiables. Les entrées admissibles de marché restent à réunir. |
+
+Le VIX apporte de l’information à notre prévision de variance au sens de la QLIKE, dans l’échantillon et contre le Ridge correspondant. Cette perte ne dépend ni du signe du rendement de SPY, ni des frais générés par les variations de poids. Réduire l’exposition avant une période agitée peut éviter des pertes, limiter la participation à un rebond ou accroître la rotation. La covariance entre l’exposition choisie et les futurs rendements, ainsi que l’écart de risque entre les stratégies, deviennent déterminants pour l’équivalent certain. Les données admises permettent de conclure sur la prévision de variance. Mesurer un effet sur le Sharpe, le drawdown, le dimensionnement, l’alpha ou l’utilité nette des coûts face à EWMA ou au VIX recalibré requiert le support économique complet.
+
+Le [prompt de continuation](CONTINUATION.md) fixe le prochain contrôle avant une décision : appariement intégral de l’exécution SPY et du cash USD, droits écrits, puis une seule comparaison économique. Toute étude qui ajouterait une maturité implicite, une autre feature ou un autre actif relève d’une expérience séparée.
+
+### 20.7 Réconciliation notebook et commande
+
+| Parcours contrôlé dans une copie propre | Preuve et portée |
+|---|---|
+| Consultation du notebook | Exécution locale des 24 cellules Python. Le fichier partagé contient 13 sorties graphiques, dont un calendrier. Les fonctions de recalcul sont bloquées par le contrôle pour détecter un appel accidentel. |
+| Consultation sans attestation des dates | Le notebook affiche l’indisponibilité des preuves et omet le graphique qui en dépend. Il conserve 12 graphiques, sans entraîner de modèle. |
+| Portefeuille dans Jupyter et en ligne de commande | Dans un cas algébrique temporaire, les deux parcours ont utilisé les mêmes fichiers et la même configuration du cas. Les empreintes, les bornes, les effectifs et tous les agrégats JSON ont été comparés à l’identique, sans tolérance, car l’environnement et le moteur sont communs. Les lecteurs des attestations sont doublés. Les contrôles de fichiers, les calculs des allocations et les flux ont réellement fonctionné. Le test du dépôt vérifie aussi que le tableau affiché correspond aux agrégats arrondis par le notebook. |
+| Manifeste économique absent | Le lanceur quitte avec le code 2 et sans score. Le notebook partagé explique quels éléments manquent. |
+
+Pour ces tests, les séries algébriques restent dans les répertoires techniques et leurs sorties ne sont jamais intégrées au notebook partagé. Le contrôle de marché n’a pas été exécuté. Les équations de poids, de coûts et d’équivalent certain ont été composées et inspectées localement, sans serveur.
