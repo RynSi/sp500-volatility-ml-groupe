@@ -339,7 +339,7 @@ Le tableau agrégé contient une ligne par méthode. Pour les deux Ridge compar�
 
 Sur les 61 différences, 37 favorisent le modèle enrichi. Un petit nombre de grandes améliorations peut compter davantage que plusieurs petites dégradations. GARCH illustre le même mécanisme de façon plus nette face à EWMA : il a la meilleure moyenne avec seulement 29 dates favorables.
 
-Le notebook montre les colonnes construites par `make_panel`, les vrais réglages archivés et les résultats comparés. Les lignes individuelles restent dans la capture et les sorties locales.
+Le [notebook](projet.ipynb) suit la couverture des données, les diagnostics, la construction d’une ligne, les coupures, les réglages et les résultats. Il contient les graphiques du parcours d’archives et une démonstration de seuil de régression à quatre valeurs algébriques. Le tableau des réglages utilise les paramètres des estimateurs effectivement instanciés par le code. Les lignes individuelles et les prévisions datées restent dans la capture et les sorties locales autorisées.
 
 ## 8. Chronologie : empêcher le futur d’entrer dans le passé
 
@@ -829,6 +829,7 @@ python run.py --amplitudes --donnees data/raw --autorisation data/licencie/ampli
 | [qlike_ridge.py](src/course_research/qlike_ridge.py) | Estimation QLIKE log-linéaire régularisée. Noyau validé sur cas algébriques, hors du lot historique |
 | [amplitude_shape.py](src/course_research/amplitude_shape.py) et [ses tests](tests/test_amplitude_shape.py) | Ratio d’amplitude, preuve d’appariement avant les fits, comparaison et sensibilité |
 | [reporting.py](src/course_research/reporting.py) | Libellés de modèles et ordre de soustraction dans le notebook et le PDF |
+| [development.py](src/course_research/development.py) et [ses tests](tests/test_development.py) | Recalcul optionnel des diagnostics du développement. Bloc de lignes mûres, autocorrélations, Ljung–Box, ARCH-LM, distribution et corrélations. Les tests comparent les calculs à des références algébriques et contrôlent la temporalité |
 | [Tests](tests) | Conventions temporelles, positivité, références numériques, contrôles d’acquisition et des empreintes |
 | [Résultats](results/historique.json) et [figures](results/figures/historiques) | Archives agrégées de la capture initiale. Les pages, notebooks et scripts antérieurs restent dans le tag |
 
@@ -843,3 +844,5 @@ La remise demande un transfert par le groupe vers le [fork officiel](https://git
 **Vérification de la consolidation du commit d361bae.** Les 54 tests ont réussi depuis une copie propre sans les CSV. Le parcours d’affichage du recalcul a été exercé avec une doublure issue des agrégats historiques.
 
 **Vérification de la comparaison des amplitudes au commit 2008f0b.** Les 68 tests ont réussi depuis une copie sans les fichiers de marché. Un noyau Jupyter Conda a exécuté les 13 cellules de code de cette version en consultation, avec l’attestation de dates absente, puis avec une doublure du recalcul alimentée par les agrégats historiques. Le test d’estimation de la nouvelle comparaison ajuste réellement des Ridge sur un tableau algébrique. Le lanceur refuse le nouvel entraînement en l’absence du reçu. Les dix diapositives ont été rendues et inspectées. Aucun score de marché n’a été calculé pendant cette révision.
+
+**Vérification du notebook avec ses sorties intégrées.** Dans une copie sans fichiers de marché, les seize cellules de code ont fonctionné en consultation normale, avec l’attestation de dates absente, puis avec une doublure alimentée par les agrégats historiques. Seules les sorties du parcours de consultation ont été conservées. Les onze graphiques sont intégrés au notebook et ont été inspectés. Le test de seuil ajuste réellement un arbre sur des nombres algébriques. Les 71 tests du dépôt couvrent notamment les nouvelles formules et gardes de développement. Le recalcul financier sur capture originale et l’affichage local des trajectoires n’ont pas été exécutés pour cette révision.

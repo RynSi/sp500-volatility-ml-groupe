@@ -8,13 +8,13 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 
 ## Consulter le projet
 
-- [Notebook](projet.ipynb) pour suivre une date depuis les données jusqu’à la perte.
+- [Notebook](projet.ipynb) pour suivre la couverture des données, les tests statistiques, la construction d’une ligne, les modèles et les résultats. Les graphiques sont intégrés aux sorties des cellules.
 - [Cours](COURS_PROJET.md) pour les formules, les choix scientifiques et les articles lus.
 - [Dix diapositives](presentation/SP500_volatilite_ML.pdf) et [notes d’oral](presentation/ORAL_ET_QUESTIONS.md) pour préparer la présentation.
 
 ## Exécuter le parcours d’archives
 
-Pour une première lecture, ouvrir le notebook sur GitHub. Les explications et les figures archivées sont accessibles depuis le dépôt. Pour exécuter les cellules, récupérer le dossier complet avec **Code → Download ZIP** ou en clonant le dépôt. Avec **Python 3.11** installé, ouvrir un terminal dans le dossier du projet. Sur macOS ou Linux.
+Pour une première lecture, ouvrir le notebook sur GitHub. Les tableaux et les graphiques intégrés sont visibles sans exécuter de cellule. Leurs légendes indiquent s’ils viennent de l’archive ou d’un exemple algébrique. Pour exécuter les cellules, récupérer le dossier complet avec **Code → Download ZIP** ou en clonant le dépôt. Avec **Python 3.11** installé, ouvrir un terminal dans le dossier du projet. Sur macOS ou Linux.
 
 ```bash
 python3.11 -m venv .venv
@@ -35,6 +35,8 @@ python run.py --donnees data/raw
 ```
 
 La deuxième commande compare les empreintes des trois fichiers et consulte les résultats archivés. Pour reproduire les entraînements, utiliser la capture d’origine et le reçu d’usage décrit dans le [contrat des données](data/README.md). Le [cours §13](COURS_PROJET.md#13-actif-données-permissions-et-reproduction) explique la reproduction historique sous Conda/OpenBLAS et les limites de la configuration pip/Accelerate.
+
+En recalcul autorisé, le notebook peut aussi reconstruire les diagnostics de développement. La courbe datée des prévisions et les lignes individuelles demandent l’autorisation couvrant leur affichage et l’option `AFFICHER_VALEURS_LOCALES`. Pour partager le notebook, utiliser la version publiée ou effacer les sorties de la session locale.
 
 ## Résultat à défendre
 

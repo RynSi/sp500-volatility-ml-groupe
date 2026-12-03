@@ -142,7 +142,8 @@ def _verified_panel(directory, history, *, urls=None, acquire=False):
     return make_panel(prices, cfg), cfg, audit
 
 
-def reproduction(directory=None, *, permission=None, acquire=False, show_row_values=False):
+def reproduction(directory=None, *, permission=None, acquire=False, show_row_values=False,
+                 include_notebook_diagnostics=False):
     """Recompute the original benchmark only under the documented data permission."""
     permit = _permission(permission)
     history = archived()
@@ -170,6 +171,14 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
         "runtime": {"python": platform.python_version(), "arch": platform.machine(), "blas": backend,
                     **{pkg: version(pkg) for pkg in ("numpy", "scipy", "scikit-learn", "pandas")}},
     }
+    if include_notebook_diagnostics:
+        from course_research.development import development_diagnostics
+
+        with threadpool_limits(limits=1):
+            result["development"] = development_diagnostics(panel, cfg["test_start"])
+        if show_row_values:
+            columns = ["y", "ridge_h1", "ridge_h1_vix"]
+            result["local_forecast_series"] = main.loc[:, columns].copy()
     if show_row_values:
         cols = [*H1, VIX, "y"]
         result["local_row_values"] = panel.loc[original.name, cols].astype(float).to_dict()
