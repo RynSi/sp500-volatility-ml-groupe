@@ -1,5 +1,7 @@
 # Reprendre le projet SPX — une expérience à la fois
 
+**Décision de remise du 4 décembre 2026.** Le SPY Tiingo local couvre 1 439 des 1 475 séances. Les 36 ouvertures restantes ont été vérifiées en mémoire auprès de Tiingo. Le proxy cash USD a été apparié depuis l’API de la Fed de New York. La comparaison reste sans score. Le prérequis décisif est le droit d’utiliser les prévisions SPX et l’historique Tiingo pour comparer les modèles dans le devoir. Dès confirmation, réconcilier la version, les splits et le réinvestissement des distributions SPY avant de lancer une seule comparaison sur le calendrier complet. Le [cours §21](COURS_PROJET.md#21-clôture-de-la-remise) contient les preuves.
+
 Le devoir prédit Y20, la moyenne des carrés des vingt rendements SPX suivants. Les 61 dates espacées restent principales et les 1 212 dates quotidiennes servent à vérifier la sensibilité. Le VIX améliore le Ridge hybride sur les deux grilles, de +0,015741 et +0,014286 en QLIKE. Les deux variables de signe ont un apport conjoint fragile après VIX. Le Ridge direct ne domine pas le VIX recalibré. A20 est un ajout testé en algèbre, sans score de marché. Le lot économique SPY–cash a été implémenté et testé en environnement propre, avec des entrées techniques seules. Il ne possède aucune estimation économique sur des données de marché.
 
 ## Ordre et conditions de décision

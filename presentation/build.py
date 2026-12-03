@@ -402,12 +402,12 @@ def main():
     for top, heading, body in (
         (137, "Signal sur SPX", "Le VIX aide le Ridge hybride. GARCH améliore la QLIKE moyenne face à EWMA et perd sur davantage de dates."),
         (230, "Référence exigeante", "Le VIX recalibré reste proche du Ridge direct. L’intervalle de leur écart laisse les deux classements possibles."),
-        (323, "Question ouverte", "À amplitude égale, la répartition des mouvements aide-t-elle à prévoir Y20 ? La comparaison est préparée."),
+        (323, "Application au portefeuille", "SPY et le proxy de cash USD couvrent le calendrier. Les droits d’usage restent à confirmer avant l’évaluation de marché."),
     ):
         d.text(50, top, heading, 16, width=220, color=AQUA, bold=True)
         d.text(285, top - 4, body, 19, width=603, color=white)
         d.line(50, top + 69, 906, color=MUTED)
-    d.text(50, 446, "La cible mesure l’amplitude des mouvements futurs et peut éclairer le budget de risque.",
+    d.text(50, 446, "Le résultat du devoir porte sur la prévision du risque. La performance nette reste à mesurer.",
            13, width=850, color=AQUA)
     d.end("Sources et méthodes dans le cours du groupe. Références principales Corsi, Bollerslev, Patton et Cboe.", dark=True)
     d.save()

@@ -18,7 +18,7 @@ Créer une branche depuis `main` pour chaque changement et ouvrir une pull reque
 
 ## Valider l’export avant le 6 décembre 2026
 
-1. Exécuter le parcours archive et les tests depuis une copie propre. Ouvrir le PDF, vérifier les dix diapositives et répéter l’oral à quatre.
-2. Identifier le commit relu par le groupe et le rattacher au [fork demandé par le professeur](https://github.com/RynSi/sp500-volatility-ml). Contrôler les différences avec le modèle officiel avant de pousser.
+1. Renseigner les quatre noms et les contributions, confirmer l’inscription du groupe et répéter l’oral. Le PDF de cours, pages 3, 5 et 17, prévoit un groupe de quatre à six, 8 à 10 minutes d’exposé, 3 à 5 minutes de questions et dix diapositives au maximum.
+2. Identifier le commit relu par le groupe et le publier sur le [fork demandé par le professeur](https://github.com/RynSi/sp500-volatility-ml). Le commit de travail dans le dépôt du groupe sert de référence de relecture.
 3. Vérifier les droits pour la diffusion des résultats dérivés sur le fork public. Les fichiers fournisseur, reçus d’autorisation individuels, clés et résultats par date restent dans l’environnement local. En cas de doute sur la diffusion publique des résultats, obtenir une consigne du professeur sur l’accès privé avant d’exposer les fichiers.
-4. Le groupe envoie lui-même le lien retenu au professeur.
+4. Depuis le fork, ouvrir le notebook et le PDF du commit retenu, puis transmettre manuellement le lien de la branche ou du commit au professeur. Le parcours d’archives est celui prévu pour la lecture de la remise. Le recalcul exact exige l’accès aux captures d’origine et la permission correspondante.

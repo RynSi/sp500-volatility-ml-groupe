@@ -6,6 +6,8 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 
 **La question** est de savoir si les variables construites à partir des prix et du marché des options améliorent une prévision de risque face à des références simples. Le projet utilise le S&P 500 **SPX**, dont le VIX est construit à partir des options. La cible mesure la moyenne des carrés des vingt rendements quotidiens qui suivent la prévision.
 
+**Périmètre de la remise.** L’étude terminée porte sur la prévision de variance de SPX. Le volet SPY–cash présente une règle d’allocation testée en algèbre. L’évaluation de marché est arrêtée faute d’entrées admissibles. Les [contrôles de clôture](COURS_PROJET.md#21-clôture-de-la-remise) récapitulent les preuves et les limites.
+
 ## Consulter le projet
 
 - [Notebook](projet.ipynb) pour suivre la couverture des données, les tests statistiques, la construction d’une ligne, les modèles et les résultats. Les graphiques sont intégrés aux sorties des cellules.
@@ -54,7 +56,7 @@ Le gain de la mémoire signée dépend de 2025. Le [cours §10.5](COURS_PROJET.m
 
 Le [cours §16.2](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) documente la nouvelle comparaison, qui ajoute une seule variable mesurant la répartition des mouvements. Le code est testé sur des cas algébriques. L’autorisation couvrant ce nouvel entraînement reste à obtenir. Le [cours §16.1](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) décrit séparément l’estimateur d’apprentissage direct sous QLIKE.
 
-Le §20 du [cours](COURS_PROJET.md) convertit une prévision de variance en règle d’exposition à SPY, avec un solde en cash USD et des frais explicites. Le notebook présente le calendrier et utilise le même moteur que `python run.py --portefeuille data/licencie/portfolio.json`. Aucun backtest de marché de ce lot n’est disponible. Le SPY local couvre 59 des 61 fenêtres, et le cash USD apparié ainsi que le reçu d’usage restent à établir. Le [contrat des entrées économiques](data/README.md) détaille les fichiers attendus.
+Le §20 du [cours](COURS_PROJET.md) convertit une prévision de variance en règle d’exposition à SPY, avec un solde en cash USD et des frais explicites. Le notebook présente le calendrier et utilise le même moteur que `python run.py --portefeuille data/licencie/portfolio.json`. Le 4 décembre, l’API Tiingo a confirmé les 36 dates SPY absentes de la copie locale et le cash USD a été apparié. Le reçu couvrant la comparaison dans le cadre du cours reste à établir. Le [contrat des entrées économiques](data/README.md) décrit ce contrôle.
 
 ## Travailler à quatre et préparer la remise
 

@@ -1069,13 +1069,13 @@ Le détail du contrat est une identité de calendrier. L’empreinte combine, da
 | [Bekaert et Hoerova](https://www.nber.org/papers/w18995) | Résumé et décomposition du VIX. Interpréter une prime de variance demande de distinguer risque sous les prix d’options et espérance physique future à horizon compatible. Soustraire la variance historique au VIX au carré ne suffit pas à identifier cette prime. |
 | [Discussion Cross Validated](https://stats.stackexchange.com/questions/443159/what-is-combinatorial-purged-cross-validation-for-time-series-data) et [documentation scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html) | La discussion rend visible le problème de recouvrement des labels. La documentation précise qu’un `gap` est une exclusion en nombre de lignes. Ici on vérifie directement la fin de Y20 et les séances attendues, ce qui résiste mieux aux trous qu’un décalage après filtrage. Ce forum sert à identifier un piège de mise en œuvre. |
 
-### 19.3 Une seule expérience suivante
+### 19.3 Une seule comparaison pour A20
 
-Le prochain lot tranche si la concentration des amplitudes A20 ajoute de l’information au **Ridge direct H1+VIX**, avec le **VIX recalibré** comme témoin externe. Le chapitre 16.2 fixe la cible, la période et l’estimateur. Avec les droits requis, la comparaison passe par le seul chemin `--amplitudes`, qui vérifie la capture et les témoins avant les ajustements enrichis. En l’absence de reçu d’usage, le projet reste consultable avec ses preuves et ce lot s’arrête sur ce manque. Une courbe VIX, un modèle ARFIMA ou une variation du VIX posent d’autres questions. Les explorer sur les mêmes dates après un éventuel résultat faible d’A20 introduirait une nouvelle sélection sur le pseudo-test.
+Le protocole A20 examine si la concentration des amplitudes ajoute de l’information au **Ridge direct H1+VIX**, avec le **VIX recalibré** comme témoin externe. Le chapitre 16.2 fixe la cible, la période et l’estimateur. Avec les droits requis, la comparaison passe par le seul chemin `--amplitudes`, qui vérifie la capture et les témoins avant les ajustements enrichis. Cette comparaison reste hors des résultats de la remise. Une courbe VIX, un modèle ARFIMA ou une variation du VIX posent d’autres questions. Les explorer sur les mêmes dates après un éventuel résultat faible d’A20 introduirait une nouvelle sélection sur le pseudo-test.
 
 L’ordre de décision est fixé avant le calcul. Un gain moyen principal nul ou négatif écarte l’ajout dans ce lot. Un gain avec intervalle qui traverse zéro ou une inversion au retrait d’une année reste fragile. Un gain positif, stable dans ces diagnostics et compétitif face au VIX recalibré mérite au plus une validation sur des dates nouvelles. Le lot ne permet aucune conclusion de rentabilité. La grille quotidienne, la MAE et la RMSE servent à expliquer une éventuelle divergence.
 
-La révision finale a passé 78 tests, dont les régressions sur les clés. Les 23 cellules ont été exécutées dans trois parcours. En consultation normale, les douze graphiques sont disponibles. En consultation sans l’attestation de dates, le diagnostic dense est omis et onze graphiques restent disponibles. Le parcours de recalcul sur la fixture technique réussit aussi le contrôle de calendrier et de concordance. Les résultats, données et configurations historiques figurent dans les mêmes archives.
+La révision antérieure au volet économique a passé 78 tests, dont les régressions sur les clés. Ses 23 cellules ont été exécutées dans trois parcours. Le parcours de recalcul sur le jeu technique réussit le contrôle de calendrier et de concordance. Les résultats, données et configurations historiques figurent dans les mêmes archives. Le §20.7 décrit la vérification du notebook enrichi.
 
 ## 20. Utilité économique — de Y20 à une exposition SPY contre cash
 
@@ -1150,7 +1150,7 @@ Les 2 000 tirages de blocs circulaires de vingt séances rééchantillonnent les
 
 | Gravité | Contrôle indépendant | Décision |
 |---|---|---|
-| Bloquante pour un score économique | Les dates et l’empreinte des prévisions archivées concordent. Les métadonnées de SPY Tiingo local s’arrêtent le 25 septembre 2026 et couvrent 59 fenêtres complètes sur 61 au délai choisi. Aucun fichier de cash USD apparié ni reçu autorisant cet usage des prévisions et des prix n’a été trouvé. | Aucune performance de marché publiée. Le support complet et les droits couvrant la réutilisation des prévisions, les prix SPY, le cash USD et les agrégats sont requis. |
+| Bloquante pour un score économique | Les dates et l’empreinte des prévisions archivées concordent. Au contrôle du 4 décembre, Tiingo a retourné les 36 séances absentes de la copie locale. Le proxy cash USD a été apparié. | Aucune performance de marché publiée. Les conditions du compte et les droits couvrant ce nouvel usage des prévisions et des prix restent à confirmer. Voir §21.3. |
 | Importante pour la mise en œuvre | Les OHLC ajustés des splits, les distributions et le rendement total sont des objets distincts. La dernière souscription a une documentation d’usage interne. Les conditions Tiingo actuelles encadrent rétention, backtests et partage. | Consulter la licence applicable plutôt que réutiliser par défaut ce snapshot. Aucun historique de prix ni trajectoire reconstituable dans ce dépôt public. [Tiingo, §§1.6–1.7](https://www.tiingo.com/tos/) |
 | Importante pour l’interprétation | L’heure de réception de la clôture n’est pas observée. Le coût d’ouverture dépendra de la taille et la réalisation du budget n’est pas garantie, même avec une QLIKE meilleure. | Conserver le délai, les coûts en scénarios et les plafonds. Une preuve prospective et un modèle de coût sont nécessaires avant une décision de trading. |
 
@@ -1178,3 +1178,78 @@ Le [prompt de continuation](CONTINUATION.md) fixe le prochain contrôle avant un
 | Manifeste économique absent | Le lanceur quitte avec le code 2 et sans score. Le notebook partagé explique quels éléments manquent. |
 
 Pour ces tests, les séries algébriques restent dans les répertoires techniques et leurs sorties ne sont jamais intégrées au notebook partagé. Le contrôle de marché n’a pas été exécuté. Les équations de poids, de coûts et d’équivalent certain ont été composées et inspectées localement, sans serveur.
+
+## 21. Clôture de la remise
+
+### 21.1 Ce que contrôle le pseudo-test
+
+La période couvre cinq années et plusieurs régimes. Avec un horizon de vingt séances, la grille principale laisse **61 décisions espacées**, même si l’historique contient plus de 2 500 clôtures. Sur la sensibilité quotidienne, deux cibles successives partagent dix-neuf des vingt rendements. Même sans ce recouvrement direct sur la grille principale, des années de marché, des régimes persistants et des modèles ajustés sur des historiques communs peuvent corréler les erreurs. Les 1 212 origines quotidiennes ne donnent donc pas 1 212 observations indépendantes. [Diebold et Mariano, introduction et cadre des pertes appariées](https://www.nber.org/papers/t0169)
+
+Le cahier distingue trois opérations. **Sélection** des réglages sur 2019–2021. **Réajustements annuels** de 2022 à 2026 avec les observations dont la cible se termine avant la coupure. **Évaluation** sur les dates suivantes, à configuration fixée pour le calcul historique. Ajuster à nouveau une variable, une fenêtre ou un seuil après lecture d’un test revient à réutiliser ce test pour la sélection. Une confirmation demande des dates encore inutilisées et une décision fixée avant de les regarder. White formule ce problème pour un ensemble de stratégies essayées. L’archive ne constitue pas un registre complet de toutes les idées examinées et nous ne revendiquons pas une correction globale de la sélection. [White, §1 et §4](https://users.ssc.wisc.edu/~behansen/718/White2000.pdf)
+
+Pour la question principale, on compare les deux prévisions **à la même date**. Avec $L$ la QLIKE, $Y_i$ la cible et $\hat Y_{i,0},\hat Y_{i,1}$ les prévisions des deux Ridge hybrides, on calcule
+
+$$
+\begin{aligned}
+d_i &= L(Y_i,\hat Y_{i,0})-L(Y_i,\hat Y_{i,1}),\\
+\bar d &= \frac{1}{61}\sum_{i=1}^{61} d_i.
+\end{aligned}
+$$
+
+Une moyenne positive signifie que le Ridge enrichi perd moins en moyenne. L’intervalle descriptif à 95 % sur blocs de trois origines est **[+0,00319 ; +0,02837]**, pour un gain moyen **+0,01574**. Il exclut zéro sur cet historique sous cette méthode de rééchantillonnage, avec **24 dates défavorables sur 61**. Le contrôle par blocs de deux et six reste orienté dans le même sens. Pour le Ridge direct contre le VIX recalibré, l’intervalle **[−0,01862 ; +0,02152]** contient zéro. L’intervalle représente l’incertitude d’échantillonnage sous les hypothèses du bootstrap. Il ne chiffre aucune probabilité que la découverte soit due à la chance, et ne corrige ni les décisions prises après inspection ni un changement de régime futur. Les diagnostics secondaires renseignent la robustesse, avec GARCH favorisé en moyenne face à EWMA mais défavorable sur 32 dates. [Preuves des comparaisons appariées](results/historique.json)
+
+### 21.2 Allocation, contrôle et optimisation
+
+Nous avons choisi une règle de **dimensionnement du risque** avec deux poches, SPY et cash USD. Supposons le cash de variance conditionnelle négligeable sur l’intervalle, et supposons que la prévision annualisée SPX soit un proxy de celle de SPY. La variance du portefeuille devient alors approximativement le carré du poids SPY multiplié par la variance de SPY. Sur les poids longs, la volatilité correspond au poids multiplié par la volatilité prévue. Si le risque prévu est de 20 % et que la cible est de 10 %, le poids est de 50 %. S’il est de 8 %, le plafond donne 100 % SPY et la volatilité prévue du portefeuille reste à 8 %. La cible n’est donc pas un plancher et le poids peut dériver entre deux ouvertures.
+
+Une optimisation moyenne–variance est une autre question. Dans le cas simplifié où $\mu_e$ représente le rendement excédentaire attendu annualisé de SPY, $\sigma_A^2$ sa variance annualisée et $\gamma>0$ l’aversion au risque, maximiser l’utilité d’un poids libre revient à écrire
+
+$$
+\begin{aligned}
+U(w)&= w\mu_e-\frac{\gamma}{2}w^2\sigma_A^2,\\
+U'(w)&=\mu_e-\gamma w\sigma_A^2,\\
+w_{\mathrm{MV}}&=\frac{\mu_e}{\gamma\sigma_A^2}.
+\end{aligned}
+$$
+
+Pour $\sigma_A^2>0$, la dérivée seconde est négative. Avec la contrainte $0\le w\le1$, on projette cette solution sur l’intervalle. Le projet estime la variance et ne dispose pas d’une prévision de $\mu_e$. Il retient donc la règle de risque du §20.3 et emploie l’équivalent certain **pour évaluer** les décisions après coûts, sans choisir le poids ou les modèles en maximisant ce score sur ces dates. Aucune matrice de covariance multi-actifs ni couverture de change n’intervient. Harvey et ses coauteurs étudient le dimensionnement par l’inverse de la volatilité. Cederburg et ses coauteurs montrent que des résultats favorables en régression rétrospective n’impliquent pas une domination des allocations réalisables en temps réel. [Harvey et al., pp. 16–17](https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf) · [Cederburg et al., §§4–6](https://www.lehigh.edu/~xuy219/research/COWY.pdf)
+
+L’ouverture dans une série quotidienne est un **prix de référence**. Un ordre réel dépend de l’enchère, de la taille et de la liquidité. Le coût de 5 pb est un scénario, et les scénarios 0 et 10 pb testent cette hypothèse. La cotation de SPY, la valeur liquidative et le rendement de clôture sont trois données différentes. Pour un portefeuille en euros, il faudrait également valoriser le change ou définir sa couverture. [NYSE Arca, Core Open Auction](https://www.nyse.com/trade/trading-information) · [State Street, cotation et distributions de SPY](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy) · [Frazzini, Israel et Moskowitz, §II.B](https://pages.stern.nyu.edu/~afrazzin/pdf/Trading%20Cost%20of%20Asset%20Pricing%20Anomalies%20-%20Frazzini%2C%20Israel%20and%20Moskowitz.pdf)
+
+### 21.3 Pièces contrôlées le 4 décembre 2026
+
+| Pièce | Résultat et décision |
+|---|---|
+| Trois fichiers originaux SPX/VIX, configuration, pièces historiques | Leurs empreintes concordent. Les trois sources du reçu historique (sélection, évaluation et prévisions par date), les clés des 61 et 1 212 origines et les champs attestés des coupures annuelles concordent. Les métriques des deux grilles sont identiques aux extractions agrégées. Aucun fit ni score financier n’a été rejoué pour ce rapprochement. |
+| Tiingo SPY local et API | Les empreintes des prix et distributions concordent avec le catalogue du 27 septembre. Le schéma local porte les cours en USD ajustés des splits et les distributions dans un fichier distinct. La copie locale couvre **1 439 des 1 475 séances requises**, du 4 janvier 2021 au 25 septembre 2026. L’API officielle annonce une dernière date au 3 décembre. La requête du 28 septembre au 16 novembre a retourné **36 des 36 séances manquantes**, sans doublon ni date hors XNYS, avec ouverture, split et distribution de type valide. Le complément a été lu en mémoire pour contrôler sa couverture. Il n’a été ni annexé au snapshot ni utilisé pour calculer des rendements SPY. Les deux dernières fenêtres sont incomplètes dans la copie locale, mais les dates sont disponibles chez le fournisseur. [Schéma Tiingo EOD](https://www.tiingo.com/documentation/end-of-day) |
+| Source de remplacement | CRSP décrit un champ d’ouverture quotidienne, ainsi que des données de distributions et de splits. Il reste à établir l’accès de l’établissement, la couverture du titre exact et le champ d’ouverture de la version souscrite, la devise et la convention de réinvestissement. Les pages publiques ne constituent aucun export de marché ni reçu. [Guide CRSP, champ Open Price](https://www.crsp.org/crsp_pdf/crsp-us-stock-indexes-databases-data-descriptions-guide-crspaccess/#page=66) · [Catalogue WRDS](https://wrds-www.wharton.upenn.edu/pages/about/data-vendors/center-for-research-in-security-prices-crsp/) |
+| Cash USD | L’API officielle fournit 1 465 dates communes de taux SOFR et de SOFR Index. Les dates de valeur permettent de construire **1 474 facteurs sur les 1 475 bornes XNYS**. Pour 11 dates où XNYS est ouvert sans fixing, le calcul applique l’intérêt simple au dernier taux du marché monétaire sur le nombre de jours civils écoulés, selon la méthode ACT/360. La différence numérique maximale entre la récurrence reconstruite et le niveau publié est de $9{,}67\times10^{-9}$, sous le seuil technique de $1{,}6\times10^{-8}$ fixé à partir de l’arrondi de l’indice à huit décimales. Le fichier est un proxy de flux réalisé. Aucun taux n’informe le signal ou le poids SPX. [Méthode NY Fed](https://www.newyorkfed.org/markets/opolicy/operating_policy_200212) · [API du NY Fed](https://markets.newyorkfed.org/static/docs/markets-api.html) · [Conditions](https://www.newyorkfed.org/privacy/termsofuse) |
+| Usages autorisés | Aucun reçu couvrant la réutilisation des prévisions, l’exécution SPY, le cash USD et les agrégats n’a été trouvé. Les documents du laboratoire mentionnent Starter au moment de la collecte, sans attester la formule actuelle. Les conditions publiques distinguent Starter et Power interne. Les usages de comparaison de systèmes ML et la mise à disposition de leurs sorties à des tiers ont des dispositions supplémentaires. Une clé ou un téléchargement réussi ne tranche pas ce point. [Conditions Tiingo, §§1.6–1.7](https://www.tiingo.com/tos/) |
+
+**Décision.** Remettre le devoir sur la prévision de variance. La couverture amont et le cash sont vérifiés. Le rapprochement des ajustements entre les deux captures SPY et la comparaison de marché attendent la confirmation de la formule et du périmètre d’usage. A20, courbes implicites et allocation multi-actifs restent des questions de recherche. Le [contrat des données](data/README.md) décrit le prérequis restant.
+
+### 21.4 Périmètre académique et reproduction
+
+Le PDF de cours, pages 3 et 5, demande la participation de toute l’équipe et un maximum de dix diapositives en 8 à 10 minutes. La page 17 accepte le notebook ou les scripts, encourage les deux, et demande de partager le fork officiel. Les pages 19 et 20 exigent de citer les ressources et de savoir défendre les choix et le code. L’oral du groupe prévoit 9 min 20 s et le code partagé sert aux deux parcours. Le sujet est la prévision SPX à vingt séances, un sujet propre au groupe, comme le permet la page 21. Les noms et les contributions réelles reviennent au groupe.
+
+Depuis une copie propre, `python run.py` affiche les archives et `python -m pytest -o pythonpath=src -q` vérifie le code. `python presentation/build.py` régénère les dix diapositives depuis les agrégats et l’attestation des clés. Le recalcul SPX/VIX sur le marché reste réservé à la capture d’origine et à l’autorisation décrites au §13. Le [guide de remise](CONTRIBUTING.md) explique la publication sur le fork et le partage manuel du lien.
+
+### 21.5 Jusqu’où peut-on aller avec le SPX observé ?
+
+La capture contient les clôtures de l’indice de prix du 1er décembre 2016 au 30 novembre 2026. Elle permet de mesurer le risque des **mouvements de l’indice**. Son cours n’est pas celui d’une part d’ETF et il exclut les dividendes. Évaluer une richesse nette demande un instrument et un prix d’exécution, puis les flux effectivement retenus par la règle. [FRED SP500, notes de série](https://fred.stlouisfed.org/series/SP500) · [State Street, NAV et prix des parts](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy)
+
+On peut donner au résultat existant une interprétation exacte en **unités de budget de risque**, sous une hypothèse simple. On considère une exposition théorique proportionnelle à l’indice, constante pendant la fenêtre de Y20, et le risque des variations d’indice multipliées par cette exposition. Sans plafond et pour une cible de volatilité annualisée $\sigma^\star$, la taille théorique vaut $a_i=\sigma^\star/\sqrt{252\hat Y_i}$. Le ratio de la variance réalisée de cette exposition théorique à la cible se simplifie.
+
+$$
+\begin{aligned}
+V_i^{\mathrm{exposition}} &= 252\,a_i^2\,Y_i,\\
+\frac{V_i^{\mathrm{exposition}}}{(\sigma^\star)^2}
+&= \frac{252}{(\sigma^\star)^2}
+    \frac{(\sigma^\star)^2}{252\,\hat Y_i}Y_i
+ = \frac{Y_i}{\hat Y_i}.
+\end{aligned}
+$$
+
+La QLIKE est $\rho_i-\log(\rho_i)-1$ pour ce ratio $\rho_i$. Ainsi, les résultats réels sur SPX de **0,231940 sans VIX et 0,216199 avec VIX** mesurent aussi, dans ce cas théorique, l’écart du risque réalisé à sa cible sous cette perte. L’intervalle du §21.1 s’applique sans nouveau calcul, car chaque perte est la même. En comparaison, le VIX recalibré reste proche du Ridge direct, avec **0,203359 contre 0,201961**. Cette lecture réutilise uniquement les agrégats publiés. Elle ne donne ni volatilité réalisée d’un portefeuille capé, ni taux de dépassement, ni richesse ou frais. Quand la position est plafonnée, dérive et commence à la seconde ouverture, l’identité ne s’applique plus. [Agrégats des 61 origines observées](results/historique.json)
+
+L’ancien laboratoire a déjà testé une question d’allocation différente. Dans `mix_cost_backtest`, le portefeuille multi-actifs rééquilibré à six dates utilise des rendements observés, des frais autofinancés et des covariances EWMA, Ledoit–Wolf et mixtes. Le mélange a produit davantage de valeur finale sur la fenêtre étudiée à 5 pb, tandis qu’EWMA a donné un risque inférieur et que les deux règles apprises ont repris l’EWMA. C’est la leçon transposable au devoir. Mieux prévoir, réduire la variance et augmenter la richesse sont trois critères à mesurer séparément. Le lot multi-actifs ne réutilise ni les prévisions SPX du cours ni sa cible Y20. Pour étendre le modèle univarié à plusieurs poches risquées, des variances par actif et une structure de corrélations identifiée seraient nécessaires, car $w^\top\Sigma w$ contient aussi les contributions croisées.
