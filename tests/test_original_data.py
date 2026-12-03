@@ -56,3 +56,52 @@ def test_amplitude_study_rejects_a_historical_only_permission(monkeypatch, tmp_p
     monkeypatch.setattr(entry, "_verified_panel", lambda *args, **kwargs: pytest.fail("Lecture prématurée"))
     with pytest.raises(ValueError, match="spx_amplitude_shape_educational_ml"):
         entry.amplitude_comparison(tmp_path, permission=receipt)
+
+
+def test_amplitudes_requires_dense_evidence_before_loading(monkeypatch, tmp_path):
+    monkeypatch.setattr(entry, "_permission", lambda *args, **kwargs: {})
+    monkeypatch.setattr(entry, "archived_daily", lambda *args: None)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Aucune donnée ne doit être lue en l’absence du témoin dense.")
+
+    monkeypatch.setattr(entry, "_verified_panel", forbidden)
+    with pytest.raises(ValueError, match="grille dense"):
+        entry.amplitude_comparison(tmp_path, permission="doublure")
+
+
+def test_amplitudes_connects_main_and_dense_references(monkeypatch, tmp_path):
+    from course_research import amplitude_shape as study
+
+    history = entry.archived()
+    dense = entry.archived_daily(history, entry.archived_keys(history))
+    assert "daily_metrics" not in history["main"]
+    monkeypatch.setattr(entry, "_permission", lambda *args, **kwargs: {})
+    monkeypatch.setattr(entry, "_verified_panel", lambda *args: ("panel", "configuration", {}))
+
+    def observe(panel, cfg, keys, *, references):
+        assert (panel, cfg) == ("panel", "configuration")
+        assert references["main_metrics"] == history["main"]["main_metrics"]
+        assert references["daily_metrics"] == dense["daily_metrics"]
+        assert keys["keys"]["n_daily"] == 1212
+        return {"source": "doublure du raccordement"}
+
+    monkeypatch.setattr(study, "compare_amplitude_shape", observe)
+    result = entry.amplitude_comparison(tmp_path, permission="doublure")
+    assert result["comparison"] == {"source": "doublure du raccordement"}
+    assert result["dense_evidence_sha256"] == entry.digest(ROOT / "results/grille_dense_historique.json")
+
+
+def test_dense_evidence_integrity():
+    from course_research.evidence import dense_evidence, validate_dense_evidence
+
+    history = entry.archived()
+    keys = entry.archived_keys(history)
+    dense = entry.archived_daily(history, keys)
+    assert dense["daily_metrics"]["vix_calibrated"]["QLIKE"] == pytest.approx(0.241436, abs=1e-6)
+    with pytest.raises(ValueError, match="empreinte"):
+        dense_evidence(b"{}", history, keys)
+    changed = deepcopy(dense)
+    changed["daily_metrics"]["ridge_h1"]["QLIKE"] += 0.1
+    with pytest.raises(ValueError, match="contrast"):
+        validate_dense_evidence(changed, history, keys)

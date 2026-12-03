@@ -42,6 +42,8 @@ En recalcul autorisé, le notebook peut aussi reconstruire les diagnostics de d�
 
 Sur 61 origines 2022–2026, le VIX améliore le Ridge hybride de **0,231940 à 0,216199** en QLIKE. GARCH obtient **0,213294**, contre **0,298214** pour EWMA. Le Ridge direct atteint **0,201961**. Son écart avec le VIX recalibré (**0,203359**) reste incertain. Les données portent sur le risque, avec un pseudo-test rétrospectif. La courbe à plusieurs maturités reste un protocole, sans résultat de marché.
 
+Sur la grille quotidienne historique, le gain du VIX demeure positif (+0,014286). Le VIX recalibré passe devant le Ridge direct en QLIKE (0,241436 contre 0,245585). Les 1 212 origines se recouvrent. Le cours §10.7 explique la sensibilité de grille et la provenance des agrégats.
+
 Le gain de la mémoire signée dépend de 2025. Le [cours §10.5](COURS_PROJET.md#105-stabilité-annuelle-et-retrait-dune-année-à-tour-de-rôle) et la diapositive 9 montrent les résultats après le retrait de chaque année.
 
 Le [cours §16.2](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) documente la nouvelle comparaison, qui ajoute une seule variable mesurant la répartition des mouvements. Le code est testé sur des cas algébriques. L’autorisation couvrant ce nouvel entraînement reste à obtenir. Le [cours §16.1](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) décrit séparément l’estimateur d’apprentissage direct sous QLIKE.

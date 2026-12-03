@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from course_research.evidence import fold_dates, key_proof
+from course_research.evidence import aggregate_differences, fold_dates, key_proof
 from volatility_ml.data import annual_folds
 from volatility_ml.models import estimator, fit_log_model, fit_multiplier, forecast_log, metrics, qlike
 from volatility_ml.pipeline import MODEL_SPECS, circular_interval
@@ -102,8 +102,8 @@ def _paired_summary(main, cfg):
     }
 
 
-def compare_amplitude_shape(panel, cfg, receipt):
-    """Run the two Ridge cells on identical rows, with a VIX-only comparator."""
+def compare_amplitude_shape(panel, cfg, receipt, *, references=None):
+    """Run the reference first and reject drift before training the augmented Ridge."""
     folds, principal, keys, audits, train_keys = paired_folds(panel, cfg, receipt)
     family, columns, hybrid = MODEL_SPECS[BASELINE]
     parts = []
@@ -111,12 +111,28 @@ def compare_amplitude_shape(panel, cfg, receipt):
         prediction = daily[["y", "ewma"]].copy()
         scale = fit_multiplier(train.y, train.vix_variance)
         prediction[EXTERNAL] = daily.vix_variance * scale
-        for name, features in ((BASELINE, columns), (CHALLENGER, [*columns, FEATURE])):
-            model = estimator(family, ALPHA, cfg["seed"])
-            fitted, smearing = fit_log_model(model, train, features, hybrid=hybrid)
-            prediction[name] = forecast_log(fitted, smearing, daily, features, hybrid=hybrid)
+        model = estimator(family, ALPHA, cfg["seed"])
+        fitted, smearing = fit_log_model(model, train, columns, hybrid=hybrid)
+        prediction[BASELINE] = forecast_log(fitted, smearing, daily, columns, hybrid=hybrid)
         parts.append(prediction)
     predictions = pd.concat(parts)
+    if references is not None:
+        for sample, rows in (("main_metrics", predictions.loc[principal]), ("daily_metrics", predictions)):
+            actual = {name: metrics(rows.y, rows[name], rows.ewma) for name in (BASELINE, EXTERNAL)}
+            expected = {name: references[sample][name] for name in actual}
+            drift = aggregate_differences(expected, actual, sample)
+            if drift:
+                raise ValueError(f"Référence recalculée différente de l’archive : {', '.join(drift)}")
+    features = [*columns, FEATURE]
+    candidates = []
+    for _, _, train, daily in folds:
+        model = estimator(family, ALPHA, cfg["seed"])
+        fitted, smearing = fit_log_model(model, train, features, hybrid=hybrid)
+        candidates.append(pd.Series(forecast_log(fitted, smearing, daily, features, hybrid=hybrid), index=daily.index))
+    candidate = pd.concat(candidates)
+    if not candidate.index.equals(predictions.index):
+        raise ValueError("Les prédictions enrichies et leurs références ne sont pas appariées.")
+    predictions[CHALLENGER] = candidate
     main = predictions.loc[principal]
     return {
         "fits": 2 * len(folds),

@@ -70,6 +70,8 @@ def comparison_fixture():
 
 def test_two_actual_ridge_fits_per_fold_same_rows_and_past_scaler(comparison_fixture, monkeypatch):
     panel, cfg, receipt = comparison_fixture
+    original = study.compare_amplitude_shape(panel, cfg, receipt)
+    references = {field: original[field] for field in ("main_metrics", "daily_metrics")}
     fitted_calls = []
     real_fit = study.fit_log_model
 
@@ -83,9 +85,9 @@ def test_two_actual_ridge_fits_per_fold_same_rows_and_past_scaler(comparison_fix
         return fitted, smearing
 
     monkeypatch.setattr(study, "fit_log_model", observe)
-    result = study.compare_amplitude_shape(panel, cfg, receipt)
+    result = study.compare_amplitude_shape(panel, cfg, receipt, references=references)
     assert result["fits"] == len(fitted_calls) == 4
-    for baseline, candidate in zip(fitted_calls[::2], fitted_calls[1::2]):
+    for baseline, candidate in zip(fitted_calls[:2], fitted_calls[2:]):
         assert baseline[0].equals(candidate[0])
         assert candidate[1] == (*baseline[1], study.FEATURE)
     assert result["keys"] == receipt["keys"]
@@ -108,6 +110,25 @@ def test_missing_feature_or_wrong_keys_refuse_before_fitting(comparison_fixture,
     panel.loc[panel.index[85], "r"] = np.nan
     with pytest.raises(ValueError, match="perdre des lignes"):
         study.compare_amplitude_shape(panel, cfg, receipt)
+
+
+def test_reference_drift_on_dense_grid_refuses_candidate_fits(comparison_fixture, monkeypatch):
+    panel, cfg, receipt = comparison_fixture
+    original = study.compare_amplitude_shape(panel, cfg, receipt)
+    references = {field: original[field] for field in ("main_metrics", "daily_metrics")}
+    references["daily_metrics"][study.EXTERNAL]["QLIKE"] += 0.1
+    real_fit = study.fit_log_model
+    calls = []
+
+    def observe(model, train, columns, hybrid):
+        assert study.FEATURE not in columns
+        calls.append(tuple(columns))
+        return real_fit(model, train, columns, hybrid=hybrid)
+
+    monkeypatch.setattr(study, "fit_log_model", observe)
+    with pytest.raises(ValueError, match="daily_metrics.vix_calibrated.QLIKE"):
+        study.compare_amplitude_shape(panel, cfg, receipt, references=references)
+    assert len(calls) == 2
 
 
 def test_display_keeps_the_sign_defined_in_the_historical_pipeline():

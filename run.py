@@ -12,7 +12,9 @@ from threadpoolctl import threadpool_info, threadpool_limits
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from course_research.evidence import aggregate_differences, check_reproduction, explain_origin, key_proof
+from course_research.evidence import (
+    aggregate_differences, check_reproduction, explain_origin, key_proof, validate_dense_evidence,
+)
 from course_research.licensed_data import _download, _institution_url, load_licensed
 from course_research.reporting import PAIRED_MODELS
 from volatility_ml.data import H1, RAW, VIX, digest, load, make_panel
@@ -104,6 +106,13 @@ def archived_keys(history):
     return evidence
 
 
+def archived_daily(history, key_receipt):
+    path = ROOT / "results/grille_dense_historique.json"
+    if key_receipt is None or not path.is_file():
+        return None
+    return validate_dense_evidence(json.loads(path.read_text()), history, key_receipt)
+
+
 def paired_diagnostics(main, cfg, summary):
     results = {}
     for key in ("VIX_increment", "Ridge_direct_vs_VIX_calibrated"):
@@ -148,6 +157,7 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
     permit = _permission(permission)
     history = archived()
     key_receipt = archived_keys(history)
+    daily = archived_daily(history, key_receipt)
     panel, cfg, audit = _verified_panel(directory, history, urls=permit.get("urls"), acquire=acquire)
     with threadpool_limits(limits=1):
         chosen = select(cfg, panel)
@@ -162,6 +172,18 @@ def reproduction(directory=None, *, permission=None, acquire=False, show_row_val
     main = predictions.loc[predictions.main]
     paired = paired_diagnostics(main, cfg, summary)
     verification = check_reproduction(history, key_receipt, chosen, summary, keys, paired)
+    if daily is not None:
+        daily_fields = ("n_daily", "daily_start", "daily_end", "daily_metrics", "daily_contrasts")
+        daily_drift = aggregate_differences(
+            {key: daily[key] for key in daily_fields}, {key: summary[key] for key in daily_fields},
+            "grille_dense",
+        )
+        if daily_drift:
+            verification["status"] = "CALCUL_TERMINE_ECART_ARCHIVE"
+            verification["differences"].extend(daily_drift)
+        verification["grille_dense"] = "ECART_ARCHIVE" if daily_drift else "VERIFIEE"
+    else:
+        verification["grille_dense"] = "NON_ATTESTEE"
     original = main.iloc[0]
     fold = next(row for row in folds if row["year"] == original.name.year)
     result = {
@@ -196,18 +218,18 @@ def amplitude_comparison(directory=None, *, permission=None):
     key_receipt = archived_keys(history)
     if not key_receipt or study.ALPHA != history["selected"]["ridge"]:
         raise ValueError("Attestation des clés ou réglage Ridge historique indisponible.")
+    daily = archived_daily(history, key_receipt)
+    if daily is None:
+        raise ValueError("La preuve des métriques de la grille dense est nécessaire avant tout fit.")
+    references = {"main_metrics": history["main"]["main_metrics"], "daily_metrics": daily["daily_metrics"]}
     panel, cfg, _ = _verified_panel(directory, history)
     with threadpool_limits(limits=1):
-        comparison = study.compare_amplitude_shape(panel, cfg, key_receipt)
-    for sample in ("main_metrics", "daily_metrics"):
-        for name in (study.BASELINE, study.EXTERNAL):
-            drift = aggregate_differences(history["main"][sample][name], comparison[sample][name], name)
-            if drift:
-                raise ValueError(f"Référence recalculée différente de l’archive ({sample}): {', '.join(drift)}")
+        comparison = study.compare_amplitude_shape(panel, cfg, key_receipt, references=references)
     return {
         "mode": "COMPARAISON_AMPLITUDES_EXPLORATOIRE",
         "configuration_sha256": history["provenance"]["frozen"]["config"],
         "module_sha256": digest(Path(study.__file__)),
+        "dense_evidence_sha256": digest(ROOT / "results/grille_dense_historique.json"),
         "comparison": comparison,
     }
 

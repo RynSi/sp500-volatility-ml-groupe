@@ -460,6 +460,8 @@ Les valeurs sont lues dans [évaluation agrégée](results/historique.json). Les
 | VIX retardé brut | 0,219226 | 5,035787 | 0,448546 |
 | VIX recalibré | 0,203359 | 4,667055 | 0,473164 |
 | Ridge H0 hybride | 0,244705 | 5,204858 | 0,161870 |
+| Ridge H0+VIX hybride | 0,218662 | 4,878927 | 0,298631 |
+| Ridge H0+part baissière hybride | 0,244964 | 5,239281 | 0,163292 |
 | Ridge H1 hybride | 0,231940 | 5,227994 | 0,116818 |
 | Ridge H1+VIX hybride | 0,216199 | 4,989586 | 0,218144 |
 | Ridge H1+VIX directe | 0,201961 | 4,813429 | 0,400591 |
@@ -543,6 +545,20 @@ Le diagnostic par niveau de risque réutilise le seuil de l’expérience. Chaqu
 Chaque nombre est une moyenne de différences de QLIKE sur les dates de sa colonne. Un gain positif favorise l’ajout. VIX améliore la moyenne dans les deux groupes. La mémoire signée est défavorable en stress, et son gain global dépend de 2025. Ces petits groupes descriptifs ne permettent pas d’établir une interaction statistique ni de construire un modèle qui active les variables selon le régime. [Archive, développement et diagnostic de régime](results/historique.json)
 
 Pour examiner l’algorithme, on garde les mêmes entrées H1+VIX et la même correction multiplicative d’EWMA. La linéaire sans pénalité (OLS) obtient **0,209551** en QLIKE, devant Ridge **0,216199**, la forêt **0,220248** et le boosting **0,234373**. La forêt garde la meilleure MAE annualisée de ces quatre modèles, **4,407** points contre **4,886** pour OLS. Les rangs sont descriptifs et les réglages ont été sélectionnés avec H1 sans VIX. Ces résultats donnent une raison empirique de garder le modèle linéaire et le VIX recalibré comme témoins solides.
+
+### 10.7 La grille de prévision change-t-elle le verdict ?
+
+La grille principale réunit 61 prévisions espacées de vingt séances. Une seconde lecture reprend les mêmes modèles annuels et inclut les prévisions des séances intermédiaires. Elle compte 1 212 origines, jusqu’au 30 octobre 2026, contre le 15 octobre sur la grille principale. Deux cibles quotidiennes adjacentes partagent 19 rendements sur 20. Cette seconde lecture change le poids des épisodes et étend légèrement la fin de la fenêtre. Elle ne permet pas d’attribuer un déplacement de classement à un mécanisme unique. L’intervalle principal reste celui des 61 dates.
+
+| Écart de QLIKE en faveur de la variante | 61 espacées | 1 212 quotidiennes |
+|---|---:|---:|
+| Ajout du VIX au Ridge hybride | +0,01574145 | +0,01428623 |
+| Ajout de la mémoire signée après la part baissière | +0,013024 | +0,00206429 |
+| Ridge direct face au VIX recalibré | +0,00139849 | −0,00414934 |
+
+Le VIX recalibré obtient **0,203359** sur la grille principale et **0,241436** sur la grille quotidienne. Le Ridge direct obtient respectivement **0,201961** et **0,245585**. La comparaison entre modèles, au sein de chaque grille, montre une inversion de classement. Le témoin différencie deux questions. Le VIX apporte une information supplémentaire au modèle qui utilise les prix. La supériorité du Ridge direct sur le VIX recalibré seul reste à démontrer. La forêt garde le plus petit MAE annualisé quotidien (4,466 points). Le VIX recalibré a une QLIKE quotidienne plus faible (0,241436 contre 0,259119).
+
+L’[export de la grille dense](results/grille_dense_historique.json) provient de l’évaluation historique après contrôle de SHA256, de la configuration source et de concordance exacte de toute la partie principale déjà publiée. L’export exclut les observations et prévisions par date ainsi que les traces de calibrations annuelles. Le notebook vérifie effectif, variantes, métriques finies et cohérence des contrastes. Avec le fichier d’évaluation exact sous droits locaux, `dense_evidence` permet de refaire le contrôle et l’extraction.
 
 ## 11. Extension H13 : le passé améliore-t-il un modèle déjà ancré sur VIX ?
 
@@ -775,6 +791,8 @@ Les poids $w_i$ augmentent pour les cibles grandes relativement à la prévision
 | [Ghysels, Santa-Clara et Valkanov, §§1.1, 1.3, 2.2 et tableau 3](https://rady.ucsd.edu/_files/faculty-research/valkanov/predicting-volatility.pdf) | Indice Dow Jones et actions américaines. Prédicteurs aux fréquences quotidienne et cinq minutes. Prévision de volatilité sur une à quatre semaines, comparaison en MSE face à un modèle ARFI de référence. | Les auteurs trouvent une information utile dans les valeurs absolues. Nous construisons un rapport entre moments sur des clôtures quotidiennes. L’article ne mesure pas ce rapport. |
 | [Christensen, Siggaard et Veliyev, §§3, 5 et tableaux 6–7](https://arxiv.org/html/2601.13014v1) | Constituants du DJIA et variances journalières calculées avec des rendements à cinq minutes. L’horizon mensuel vise la moyenne de 22 variances. Les tableaux comparent les MSE relatives dans deux ensembles d’entrées. | L’intérêt des arbres change lorsque les variables changent. Ici, on maintient l’algorithme pour isoler l’apport de la variable. |
 | [Kilic, révision 2026, §§3.1–3.3](https://www.federalreserve.gov/econres/feds/files/2025061r1pap.pdf) | SPX et 40 actions. Volatilité quotidienne issue de données à cinq minutes. La cible à délai 22 est la volatilité d’une seule journée. Les témoins comprennent HAR et ARFIMA. | Y20 moyenne vingt séances clôture à clôture. Les classements empiriques de l’article ne répondent pas à la question du devoir. |
+| [Patton et Zhang, 2026, introduction, §2 et §5](https://public.econ.duke.edu/~ap172/Patton_Zhang_BespokeRV_2026_JoE.pdf) | À partir de données intrajournalières sur 886 actions, leurs formes structurées d’estimation de la variance améliorent la prévision. Leur construction entièrement flexible prédit moins bien. | L’article justifie de donner un rôle économique précis à une seule variable. Notre ratio entre séances est fixe. Nous adaptons l’idée de construction de variable aux clôtures disponibles. |
+| [Kambouroudis et al., §2.1 et §4, tableaux 2–4](https://onlinelibrary.wiley.com/doi/full/10.1002/fut.22241) | Sur dix indices, les variantes HAR avec volatilité implicite se distinguent. Pour le S&P 500 à un jour, l’effet de levier ajouté au HAR-IV dégrade leur comparaison tandis que la variation de la volatilité aide. | Les variables de signe et de dispersion ont des apports distincts. On conserve VIX comme témoin. La variance de la volatilité réalisée de l’article diffère de notre ratio. |
 | [Bollerslev, Patton et Quaedvlieg, §§2.1–2.2, équation 5](https://public.econ.duke.edu/~get/browse/courses/pbc/Readings/BollerslevPattonQuaedvliegJoE2016.pdf) | Variance réalisée à partir de rendements intrajournaliers du S&P 500 et des actions du DJIA. HAR et HARQ, avec une quarticité calculée au cours de chaque séance. | Le ratio proposé mesure la répartition des amplitudes sur plusieurs séances. Les observations nécessaires à la quarticité intrajournalière de HARQ sont absentes. |
 
 **Construction.** Les vingt rendements $r_{t-j}$ vont de la séance $t-19$ à la séance $t$. Ils sont exprimés en décimal. Pour calculer le rendement de $t-19$, il faut aussi la clôture de la séance précédente. En notant $x_j=|r_{t-j}|$, on compare la moyenne arithmétique des amplitudes à leur moyenne quadratique.
@@ -803,9 +821,21 @@ $$
 
 Un seul mouvement non nul donne la borne basse. Vingt mouvements de même amplitude donnent la borne haute. Dans les deux cas, on peut obtenir la même somme des carrés. Le ratio est sans unité et un changement d’échelle commun aux rendements se simplifie entre le numérateur et le dénominateur. Il ignore l’ordre et le signe des mouvements à l’intérieur de la fenêtre. Un trou ou vingt zéros rendent la variable indisponible. `amplitude_shape` conserve le calendrier complet avant de construire la fenêtre. Si la variable rend une ligne historique inutilisable, le lot s’arrête avant estimation.
 
+Pour interpréter le ratio, normaliser les amplitudes en parts $p_j=x_j/\sum_k x_k$. L’inverse de la concentration des parts s’écrit
+
+$$
+N_{\mathrm{eff}}
+= \frac{1}{\displaystyle\sum_{j=0}^{19}p_j^2}
+= \frac{\left(\displaystyle\sum_{j=0}^{19}x_j\right)^2}
+       {\displaystyle\sum_{j=0}^{19}x_j^2}
+=20A_{20,t}^{\,2}.
+$$
+
+Cette transformation est monotone. Le Ridge reçoit toujours $A_{20,t}$ comme seule nouvelle colonne. $N_{\mathrm{eff}}$ exprime combien de séances de même amplitude donneraient la même concentration. Si un choc isolé disparaît vite, sa prévision peut différer de celle d’une série de mouvements diffus de même somme quadratique. L’hypothèse opposée est plausible si un choc isolé marque un changement de régime durable. L’ordre, le signe et la récence restent du ressort des autres variables.
+
 **Expérience fixée.** Le témoin est le Ridge direct avec les six entrées H1+VIX. Le modèle enrichi ajoute uniquement $A_{20,t}$. Les deux utilisent la standardisation du train, la cible logarithmique, la pénalité historique `alpha=100` et le même smearing. L’intérêt est d’attribuer l’écart à l’ajout de la variable sous cette procédure. Les coefficients changent parce que chaque modèle s’ajuste avec ses propres colonnes.
 
-Le code vérifie avant le premier ajustement les 61 origines principales, les 1 212 origines quotidiennes et leurs fins de cible, les cinq coupures et les effectifs par rapport à l’attestation. Les deux modèles reçoivent le même tableau d’apprentissage par année. Le reçu historique n’atteste pas chaque clé d’apprentissage. Le nouveau lot produira donc ses propres empreintes d’apprentissage et ajustera de nouveau le témoin et le modèle enrichi sur ces lignes, soit **dix Ridge**. Le VIX recalibré est calculé par facteur scalaire sur le même train. Les agrégats du Ridge témoin et du VIX recalibré doivent concorder avec les résultats historiques selon les tolérances de reproduction avant que le lanceur émette la comparaison.
+Le code vérifie avant le premier ajustement les 61 origines principales, les 1 212 origines quotidiennes et leurs fins de cible, les cinq coupures et les effectifs par rapport à l’attestation. Les deux modèles reçoivent le même tableau d’apprentissage par année. Le reçu historique n’atteste pas chaque clé d’apprentissage. Le nouveau lot produira donc ses propres empreintes d’apprentissage et ajustera de nouveau le témoin et le modèle enrichi sur ces lignes, soit **dix Ridge**. Le VIX recalibré est calculé par facteur scalaire sur le même train. Le lanceur vérifie d’abord que les preuves des **deux** grilles sont disponibles. Il ajuste ensuite les cinq Ridge témoins avec leur VIX recalibré scalaire. Leurs métriques doivent concorder avec les agrégats historiques selon les tolérances de reproduction **avant** le premier ajustement du Ridge enrichi. C’est une correction d’orchestration. La version précédente cherchait les métriques denses dans l’archive principale qui ne les exposait pas. Les fits, seuils et références du protocole restent les mêmes.
 
 **Lecture des résultats.** L’écart principal est la QLIKE du Ridge témoin moins celle du Ridge enrichi sur les 61 origines. Une moyenne positive favorise l’ajout sur ces dates. L’intervalle descriptif circulaire réutilise la taille de bloc et la graine historiques. Un intervalle qui traverse zéro laisse le gain moyen incertain. Un changement de signe au retrait d’une année indique une dépendance à cette année. La MAE, la RMSE, le VIX recalibré et la grille quotidienne complètent la lecture. Ils ne remplacent pas le contraste principal. La période a déjà été inspectée.
 
@@ -846,3 +876,5 @@ La remise demande un transfert par le groupe vers le [fork officiel](https://git
 **Vérification de la comparaison des amplitudes au commit 2008f0b.** Les 68 tests ont réussi depuis une copie sans les fichiers de marché. Un noyau Jupyter Conda a exécuté les 13 cellules de code de cette version en consultation, avec l’attestation de dates absente, puis avec une doublure du recalcul alimentée par les agrégats historiques. Le test d’estimation de la nouvelle comparaison ajuste réellement des Ridge sur un tableau algébrique. Le lanceur refuse le nouvel entraînement en l’absence du reçu. Les dix diapositives ont été rendues et inspectées. Aucun score de marché n’a été calculé pendant cette révision.
 
 **Vérification du notebook avec ses sorties intégrées.** Dans une copie sans fichiers de marché, les seize cellules de code ont fonctionné en consultation normale, avec l’attestation de dates absente, puis avec une doublure alimentée par les agrégats historiques. Seules les sorties du parcours de consultation ont été conservées. Les onze graphiques sont intégrés au notebook et ont été inspectés. Le test de seuil ajuste réellement un arbre sur des nombres algébriques. Les 71 tests du dépôt couvrent notamment les nouvelles formules et gardes de développement. Le recalcul financier sur capture originale et l’affichage local des trajectoires n’ont pas été exécutés pour cette révision.
+
+**Vérification de la dernière révision.** L’extraction dense correspond à l’évaluation dont le SHA256 figure dans l’attestation. Les dix-sept cellules du cahier ont été exécutées en copie sans données de marché, avec l’attestation présente puis absente. La lecture des résultats de reproduction a également été exécutée avec une doublure issue de l’évaluation historique. Douze graphiques sont intégrés dans le fichier partagé. Les 75 tests vérifient notamment le raccord des deux grilles et le refus d’ajuster le modèle enrichi lorsque les références dérivent. Les ajustements réels de ce contrôle utilisent des tableaux algébriques. L’extension sur la capture de marché reste conditionnée à l’autorisation couvrant cet usage.

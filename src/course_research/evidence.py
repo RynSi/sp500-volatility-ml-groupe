@@ -1,6 +1,7 @@
 """Audit and report the fixed historical SPX experiment."""
 from hashlib import sha256
-from math import fsum, isclose
+import json
+from math import fsum, isclose, isfinite
 
 import pandas as pd
 
@@ -84,6 +85,56 @@ def aggregate_differences(expected, actual, path=""):
         tolerance = VARIANCE_ABS_TOL if path.endswith((".MAE", ".RMSE")) else ABS_TOL
         return [] if isclose(expected, actual, rel_tol=REL_TOL, abs_tol=tolerance) else [path]
     return [] if type(expected) is type(actual) and expected == actual else [path]
+
+
+def dense_evidence(source_bytes, history, key_receipt):
+    """Export only undated metrics from the attested historical evaluation."""
+    source_sha = sha256(source_bytes).hexdigest()
+    if source_sha != key_receipt["source_sha256"]["evaluation.json"]:
+        raise ValueError("L’empreinte de l’évaluation source diffère de l’attestation.")
+    source = json.loads(source_bytes)
+    if source["fingerprint"] != history["provenance"]["frozen"] or any(
+        source[key] != value for key, value in history["main"].items()
+    ):
+        raise ValueError("L’évaluation source ne correspond pas à l’archive du cours.")
+    return {
+        "version": 1,
+        "source_evaluation_sha256": source_sha,
+        "source_daily_keys_sha256": key_receipt["keys"]["daily_sha256"],
+        **{key: source[key] for key in ("n_daily", "daily_start", "daily_end", "daily_metrics", "daily_contrasts")},
+    }
+
+
+def validate_dense_evidence(rows, history, key_receipt):
+    """Reject missing variants, nonfinite losses, or inconsistent aggregate contrasts."""
+    if not isinstance(rows, dict) or set(rows) != {
+        "version", "source_evaluation_sha256", "source_daily_keys_sha256",
+        "n_daily", "daily_start", "daily_end", "daily_metrics", "daily_contrasts",
+    } or (
+        rows["version"] != 1
+        or rows["source_evaluation_sha256"] != key_receipt["source_sha256"]["evaluation.json"]
+        or rows["source_daily_keys_sha256"] != key_receipt["keys"]["daily_sha256"]
+        or rows["n_daily"] != history["main"]["n_daily"]
+        or not history["main"]["main_start"] == rows["daily_start"] <= history["main"]["main_end"]
+        <= rows["daily_end"] <= history["forecast_design"]["end"]
+    ):
+        raise ValueError("La preuve de la grille dense ne correspond pas à l’archive du cours.")
+    main = history["main"]["main_metrics"]
+    metrics = rows["daily_metrics"]
+    if set(metrics) != set(main) or any(set(metrics[name]) != set(main[name]) for name in main):
+        raise ValueError("La preuve de la grille dense ne contient pas les variantes et métriques attendues.")
+    if any(type(value) not in (int, float) or not isfinite(value)
+           for entry in metrics.values() for value in entry.values()):
+        raise ValueError("La preuve de la grille dense contient une métrique non finie.")
+    from volatility_ml.pipeline import CONTRASTS
+
+    contrasts = {
+        name: metrics[base]["QLIKE"] - metrics[challenge]["QLIKE"]
+        for name, (base, challenge) in CONTRASTS.items()
+    }
+    if aggregate_differences(contrasts, rows["daily_contrasts"], "contrastes"):
+        raise ValueError("Les contrastes de la grille dense divergent de ses métriques appariées.")
+    return rows
 
 
 def check_reproduction(history, key_receipt, selection, summary, keys, paired):
