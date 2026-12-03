@@ -6,7 +6,7 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 
 **La question** est de savoir si les variables construites à partir des prix et du marché des options améliorent une prévision de risque face à des références simples. Le projet utilise le S&P 500 **SPX**, dont le VIX est construit à partir des options. La cible mesure la moyenne des carrés des vingt rendements quotidiens qui suivent la prévision.
 
-**Périmètre de la remise.** L’étude terminée porte sur la prévision de variance de SPX. Le volet SPY–cash présente une règle d’allocation testée en algèbre. L’évaluation de marché est arrêtée faute d’entrées admissibles. Les [contrôles de clôture](COURS_PROJET.md#21-clôture-de-la-remise) récapitulent les preuves et les limites.
+**Périmètre de la remise.** Le devoir compare les prévisions de variance SPX et mesure leur effet sur un budget de risque de 10 % à partir de 61 blocs observés. Le volet SPY–cash définit la suite qui permettrait de mesurer la performance nette. L’usage des prix Tiingo pour cette comparaison reste à confirmer. [Contrôle empirique du budget](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx)
 
 ## Consulter le projet
 
@@ -57,6 +57,8 @@ Le gain de la mémoire signée dépend de 2025. Le [cours §10.5](COURS_PROJET.m
 Le [cours §16.2](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) documente la nouvelle comparaison, qui ajoute une seule variable mesurant la répartition des mouvements. Le code est testé sur des cas algébriques. L’autorisation couvrant ce nouvel entraînement reste à obtenir. Le [cours §16.1](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) décrit séparément l’estimateur d’apprentissage direct sous QLIKE.
 
 Le §20 du [cours](COURS_PROJET.md) convertit une prévision de variance en règle d’exposition à SPY, avec un solde en cash USD et des frais explicites. Le notebook présente le calendrier et utilise le même moteur que `python run.py --portefeuille data/licencie/portfolio.json`. Le 4 décembre, l’API Tiingo a confirmé les 36 dates SPY absentes de la copie locale et le cash USD a été apparié. Le reçu couvrant la comparaison dans le cadre du cours reste à établir. Le [contrat des entrées économiques](data/README.md) décrit ce contrôle.
+
+Sur les 61 blocs SPX, le Ridge direct réduit l’erreur de budget à 10 % de **0,013 point** face au VIX recalibré, avec un intervalle descriptif de **[−0,140 ; +0,165]**. L’écart s’inverse sans 2025. En secondaire, la réduction moyenne face à EWMA atteint **0,347 point**. Ce diagnostic porte sur l’amplitude annualisée d’une exposition indicielle à poids constant. Le notebook affiche les résultats par modèle et par année. Le recalcul local utilise `python run.py --budget-spx /chemin/local/predictions_local.csv`. [Agrégats contrôlés](results/budget_risque_spx.json)
 
 ## Travailler à quatre et préparer la remise
 

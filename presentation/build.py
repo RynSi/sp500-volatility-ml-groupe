@@ -19,6 +19,7 @@ from course_research.reporting import MODEL_LABELS, PAIRED_MODELS, subtraction_l
 RESULTS = ROOT / "results"
 HISTORY = RESULTS / "historique.json"
 KEYS = RESULTS / "cles_historiques.json"
+BUDGET = RESULTS / "budget_risque_spx.json"
 OUT = ROOT / "presentation" / "SP500_volatilite_ML.pdf"
 
 W, H = 960, 540
@@ -246,7 +247,7 @@ def draw_regimes(deck, regimes):
 
 
 def main():
-    for path in (HISTORY, KEYS):
+    for path in (HISTORY, KEYS, BUDGET):
         if not path.is_file():
             raise FileNotFoundError(f"Archive requise pour le PDF : {path.relative_to(ROOT)}")
 
@@ -257,6 +258,10 @@ def main():
     dev = history["development"]
     calendar = json.loads(KEYS.read_text(encoding="utf-8"))["exemple_calendrier"]
     audit = history["input_audit"]
+    budget = json.loads(BUDGET.read_text(encoding="utf-8"))["risk_budget"]
+    gain_budget = decimal(budget["primary"]["mean_gain_pp"], 3, signed=True)
+    if budget["n"] != main["n_main"]:
+        raise ValueError("Origines d’allocation incompatibles avec la grille historique.")
     if calendar["origin"] != main["main_start"]:
         raise ValueError("La date de l’exemple ne correspond pas à la première origine archivée.")
     d = Deck()
@@ -402,12 +407,13 @@ def main():
     for top, heading, body in (
         (137, "Signal sur SPX", "Le VIX aide le Ridge hybride. GARCH améliore la QLIKE moyenne face à EWMA et perd sur davantage de dates."),
         (230, "Référence exigeante", "Le VIX recalibré reste proche du Ridge direct. L’intervalle de leur écart laisse les deux classements possibles."),
-        (323, "Application au portefeuille", "SPY et le proxy de cash USD couvrent le calendrier. Les droits d’usage restent à confirmer avant l’évaluation de marché."),
+        (323, "Budget de risque SPX", f"Face au VIX recalibré, le gain moyen du Ridge direct vaut {gain_budget} point "
+         "d’erreur sur 61 blocs. L’intervalle traverse zéro."),
     ):
         d.text(50, top, heading, 16, width=220, color=AQUA, bold=True)
         d.text(285, top - 4, body, 19, width=603, color=white)
         d.line(50, top + 69, 906, color=MUTED)
-    d.text(50, 446, "Le résultat du devoir porte sur la prévision du risque. La performance nette reste à mesurer.",
+    d.text(50, 446, "Le test porte sur le contrôle du risque indiciel. La performance nette SPY–cash reste à mesurer.",
            13, width=850, color=AQUA)
     d.end("Sources et méthodes dans le cours du groupe. Références principales Corsi, Bollerslev, Patton et Cboe.", dark=True)
     d.save()

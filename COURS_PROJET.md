@@ -1226,7 +1226,7 @@ L’ouverture dans une série quotidienne est un **prix de référence**. Un ord
 | Cash USD | L’API officielle fournit 1 465 dates communes de taux SOFR et de SOFR Index. Les dates de valeur permettent de construire **1 474 facteurs sur les 1 475 bornes XNYS**. Pour 11 dates où XNYS est ouvert sans fixing, le calcul applique l’intérêt simple au dernier taux du marché monétaire sur le nombre de jours civils écoulés, selon la méthode ACT/360. La différence numérique maximale entre la récurrence reconstruite et le niveau publié est de $9{,}67\times10^{-9}$, sous le seuil technique de $1{,}6\times10^{-8}$ fixé à partir de l’arrondi de l’indice à huit décimales. Le fichier est un proxy de flux réalisé. Aucun taux n’informe le signal ou le poids SPX. [Méthode NY Fed](https://www.newyorkfed.org/markets/opolicy/operating_policy_200212) · [API du NY Fed](https://markets.newyorkfed.org/static/docs/markets-api.html) · [Conditions](https://www.newyorkfed.org/privacy/termsofuse) |
 | Usages autorisés | Aucun reçu couvrant la réutilisation des prévisions, l’exécution SPY, le cash USD et les agrégats n’a été trouvé. Les documents du laboratoire mentionnent Starter au moment de la collecte, sans attester la formule actuelle. Les conditions publiques distinguent Starter et Power interne. Les usages de comparaison de systèmes ML et la mise à disposition de leurs sorties à des tiers ont des dispositions supplémentaires. Une clé ou un téléchargement réussi ne tranche pas ce point. [Conditions Tiingo, §§1.6–1.7](https://www.tiingo.com/tos/) |
 
-**Décision.** Remettre le devoir sur la prévision de variance. La couverture amont et le cash sont vérifiés. Le rapprochement des ajustements entre les deux captures SPY et la comparaison de marché attendent la confirmation de la formule et du périmètre d’usage. A20, courbes implicites et allocation multi-actifs restent des questions de recherche. Le [contrat des données](data/README.md) décrit le prérequis restant.
+**Décision SPY–cash.** La couverture amont et le cash sont vérifiés. Le rapprochement des ajustements entre les deux captures SPY et la comparaison de marché attendent la confirmation de la formule et du périmètre d’usage. Le contrôle complémentaire du [budget de risque SPX, §22](#22-contrôle-empirique-du-budget-de-risque-sur-spx) répond à la question de dimensionnement avec les données observées disponibles. Le [contrat des données](data/README.md) décrit le prérequis restant pour la performance nette.
 
 ### 21.4 Périmètre académique et reproduction
 
@@ -1282,6 +1282,45 @@ e_t &= \left| A_{t,+2} - 10 \right|.
 \end{aligned}
 $$
 
-$A_{t,+2}$ est l'amplitude annualisée observée de l'exposition linéaire en points de pourcentage. Le facteur $w_t$ multiplie chaque mouvement pendant le bloc. Il suppose un poids constant dans la mesure du risque. Une position SPY autofinancée dériverait et son risque pouvait être différent. L'erreur $e_t$ compte l'écart de part et d'autre de la cible. Une sous-exposition coûte du budget disponible et un dépassement consomme davantage de risque. Pour les distinguer, nous présentons aussi la fréquence et l'ampleur moyenne des dépassements, l'écart signé, l'exposition moyenne et la fréquence du plafond. Une exposition de 100 % à l'indice sert de repère de niveau.
+$A_{t,+2}$ est l'amplitude annualisée observée de l'exposition linéaire en points de pourcentage. Le facteur $w_t$ multiplie chaque mouvement pendant le bloc. Il suppose un poids constant dans la mesure du risque. Une position SPY autofinancée dériverait et son risque pourrait être différent. L'erreur $e_t$ compte l'écart de part et d'autre de la cible. Une sous-exposition utilise moins de budget et un dépassement le franchit. Pour les distinguer, nous présentons aussi la fréquence et l'ampleur moyenne des dépassements, l'écart signé, l'exposition moyenne et la fréquence du plafond. Une exposition de 100 % à l'indice sert de repère de niveau.
 
 Le contraste principal soustrait l'erreur absolue du **Ridge direct avec VIX** à celle du **VIX recalibré**, date par date. Un écart positif favorise le Ridge. Le bootstrap circulaire apparié reprend les conventions historiques de trois origines par bloc, 4 000 tirages et la graine 20261201. Il donne un intervalle descriptif à 95 %. L'interprétation exige un gain moyen positif, un intervalle au-dessus de zéro et un signe conservé quand on retire une année. Les comparaisons entre Ridge hybrides avec et sans VIX et entre le Ridge direct et EWMA sont secondaires. Leurs moyennes n'autorisent aucune sélection de modèle. GARCH et RV20 restent des repères simples. Les mêmes données ont déjà servi à la recherche. Une éventuelle amélioration reste exploratoire.
+
+### 22.2 Résultats sur des mouvements SPX observés
+
+Les signaux vont du 3 janvier 2022 au 15 octobre 2026. La première mesure débute à la clôture du 5 janvier 2022 et la dernière se termine à celle du 16 novembre 2026. L'erreur absolue moyenne mesure la précision du budget bloc par bloc. L'amplitude quadratique est la racine de la moyenne des carrés des amplitudes de chaque bloc. Le dépassement compte les blocs dont l'amplitude excède 10 %. Toutes ces mesures utilisent les mêmes 61 blocs.
+
+| Prévision utilisée pour dimensionner le risque | Erreur absolue moyenne, points | Amplitude quadratique annualisée, % | Dépassements sur 61 | Exposition moyenne |
+|---|---:|---:|---:|---:|
+| RV20 historique | 2,917 | 11,148 | 29 | 72,38 % |
+| EWMA brute | 2,992 | 11,051 | 30 | 71,00 % |
+| GARCH(1,1) | 2,646 | 10,120 | 24 | 65,05 % |
+| VIX recalibré seul | 2,659 | 8,934 | 14 | 58,27 % |
+| Ridge hybride sans VIX | 2,782 | 9,054 | 16 | 58,28 % |
+| Ridge hybride avec VIX | 2,707 | 9,082 | 15 | 58,82 % |
+| Ridge direct avec VIX | 2,646 | 8,953 | 14 | 58,58 % |
+| Indice à 100 %, repère sans cible | 6,084 | 17,179 | 51 | 100,00 % |
+
+Le **gain principal** du Ridge direct face au VIX recalibré vaut **+0,013234 point** d'erreur moyenne, avec un intervalle de **[−0,140104 ; +0,165344] point**. On compte 33 améliorations et 28 dégradations. Les deux méthodes dépassent la cible chacune 14 fois. L'écart moyen au-dessus du seuil, en comptant zéro pour les autres blocs, vaut 0,578 point pour le Ridge et 0,567 pour le VIX recalibré. Un gestionnaire particulièrement sensible au dépassement ne tirerait pas ici la même lecture que celle du classement moyen.
+
+| Année de décision | Effectif | Gain dans l'année, points | Gain en retirant l'année, points |
+|---|---:|---:|---:|
+| 2022 | 13 | −0,075167 | +0,037176 |
+| 2023 | 13 | −0,030676 | +0,025127 |
+| 2024 | 12 | +0,053303 | +0,003421 |
+| 2025 | 13 | +0,113546 | −0,013934 |
+| 2026 | 10 | +0,006751 | +0,014505 |
+
+Retirer 2025 inverse l'écart moyen. Le critère principal ne justifie donc pas le remplacement du VIX recalibré. En secondaire, l'ajout du VIX au Ridge hybride gagne **0,075487 point** et le Ridge direct gagne **0,346685 point** face à EWMA. Face à EWMA, le Ridge direct se dégrade sur 32 dates et s'améliore sur 29. Le gain moyen, plus élevé que face au VIX recalibré, tient à la taille des écarts. Il ne prouve pas une contribution du ML isolée du VIX. GARCH est pratiquement à égalité avec le Ridge direct en erreur absolue. Il se situe plus près de 10 % en amplitude quadratique, avec une exposition moyenne plus élevée et davantage de dépassements. Les deux objectifs du gérant, limiter les dépassements et se rapprocher du budget moyen, peuvent donc donner deux lectures différentes. [Résultats agrégés du lot](results/budget_risque_spx.json)
+
+**Portée.** Cette expérience a réellement calculé un poids par modèle et par décision et mesuré l'amplitude qui en découle sur l'indice observé. La poche à risque linéaire, le délai et la comparaison appariée rendent la question identifiable. Les mesures ne valorisent aucun cash, aucun dividende et aucun coût. L'effet sur l'utilité nette, la richesse et l'exécution SPY reste à mesurer selon le §20. L'échange de référence de l'ETF figure dans sa documentation. Une autre source étudiée, **HF Data Library**, autorise la recherche académique mais couvre IEX seul, à partir de mars 2022. Elle ne contient ni le préfixe de 2021 ni toutes les premières décisions et ses barres ne sont pas l'enchère Arca. Elle ne satisfait pas le lot SPY préfixé. [Conditions HF Data Library, §§3, 5 et 6](https://hfdatalibrary.com/pages/terms) · [IEX, champ du flux historique](https://www.iex.io/legal/hist-data-terms)
+
+### 22.3 Reproduction et contrôle indépendant
+
+Le protocole et le code ont été committés avant observation des résultats (`7b2d828`). Le lanceur vérifie l'empreinte du fichier interne `predictions_local.csv` et les clés de la grille attestée. `risk_budget.py` réemploie le calendrier et la même fonction de poids que le moteur d'allocation. Le lecteur public du notebook utilise uniquement le JSON agrégé. Une seconde lecture locale, via `csv.DictReader` et des calculs scalaires, a vérifié indépendamment les bornes, les moyennes d'erreur, amplitudes quadratiques, expositions, dépassements et écarts par année. Tolérance absolue de $10^{-12}$ pour les agrégats issus des mêmes opérations, zéro tolérance sur les dates et décomptes. Les nouveaux tests couvrent un calcul manuel avec plafond, un trou et une mauvaise maturité dans la grille décalée, et un fichier d'origine altéré.
+
+```bash
+python run.py --budget-spx /chemin/local/predictions_local.csv
+```
+
+Le fichier daté reste local. La commande et l'option `ARCHIVE_PREVISIONS_BUDGET` du notebook exécutent le même service et ont rendu le même objet de résultats, agrégats et empreintes compris. Elles exigent la sortie exacte du calcul historique et ne relisent pas les captures FRED/Cboe. Pour la remise sans ce fichier, le notebook s'exécute en consultation avec les agrégats et les graphiques intégrés. Les 85 tests passent en copie propre. [Pipeline](run.py) · [Calcul du budget](src/course_research/risk_budget.py) · [Tests](tests/test_risk_budget.py)
