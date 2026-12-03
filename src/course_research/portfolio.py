@@ -124,13 +124,17 @@ def _paired_ce(base, challenger, sessions, gamma, bootstrap):
     }
 
 
-def _portfolio_paths(signal, bounds, execution, pre_vol, cfg, rule):
-    target, cap, fee = rule["volatility_target"], rule["maximum"], rule["fee_bps"] / 10000
-    variance = signal[list(FORECASTS)]
+def target_weights(variance, annualization, target, minimum, maximum):
+    """Convert forecasts of mean daily squared returns to bounded target exposures."""
     if not (np.isfinite(variance.to_numpy()).all() and (variance > 0).all().all()):
         raise ValueError("Portefeuille : prévision de variance absente, invalide ou non positive.")
-    vol = np.sqrt(cfg["annualization_sessions"] * variance)
-    weights = (target / vol).clip(lower=cfg["limits"]["minimum"], upper=cap)
+    return (target / np.sqrt(annualization * variance)).clip(lower=minimum, upper=maximum)
+
+
+def _portfolio_paths(signal, bounds, execution, pre_vol, cfg, rule):
+    target, cap, fee = rule["volatility_target"], rule["maximum"], rule["fee_bps"] / 10000
+    weights = target_weights(signal[list(FORECASTS)], cfg["annualization_sessions"],
+                             target, cfg["limits"]["minimum"], cap)
     weights.index = bounds[:-1]
     weights["constant"] = min(cap, target / pre_vol)
     sample = execution.loc[bounds[0]:bounds[-1]].iloc[:-1]

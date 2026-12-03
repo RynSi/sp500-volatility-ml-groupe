@@ -280,6 +280,15 @@ def portfolio_study(manifest):
     return {"mode": "PORTEFEUILLE_EXPLORATOIRE_SPY_CASH", "proofs": proofs, "portfolio": results}
 
 
+def risk_budget_study(path):
+    """Use only the internal derived historical output to check SPX risk sizing."""
+    from course_research.risk_budget import risk_budget_from_archive
+
+    history = archived()
+    config = (ROOT / "configs/portfolio.json").read_bytes()
+    return risk_budget_from_archive(path, history, archived_keys(history), config)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
@@ -287,6 +296,7 @@ def main():
     modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
     modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
     modes.add_argument("--portefeuille", type=Path, help="Manifeste local et autorisé pour le lot SPY-cash.")
+    modes.add_argument("--budget-spx", type=Path, help="Prévisions historiques internes et preuve de calendrier.")
     parser.add_argument("--donnees", type=Path, help="Dossier local des trois fichiers d’origine.")
     parser.add_argument("--autorisation", type=Path, help="Reçu d’usage correspondant au mode demandé.")
     parser.add_argument("--acquerir", action="store_true", help="Acquérir les fichiers institutionnels autorisés.")
@@ -312,6 +322,13 @@ def main():
             result = portfolio_study(args.portefeuille)
         except (ValueError, FileNotFoundError) as error:
             parser.exit(2, f"Comparaison économique interrompue. {error}\n")
+    elif args.budget_spx:
+        if args.autorisation or args.donnees:
+            parser.error("--budget-spx attend seulement l’archive des prévisions historiques")
+        try:
+            result = risk_budget_study(args.budget_spx)
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Contrôle du budget de risque interrompu. {error}\n")
     elif args.amplitudes:
         try:
             result = amplitude_comparison(args.donnees, permission=args.autorisation)
