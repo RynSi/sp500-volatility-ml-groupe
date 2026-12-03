@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 from course_research.evidence import check_reproduction, explain_origin, key_proof, stability
+from course_research.reporting import PAIRED_MODELS
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = spec_from_file_location("course_entry_evidence", ROOT / "run.py")
@@ -23,7 +24,7 @@ def historical_control():
     selection = {name: deepcopy(history[name]) for name in ("selected", "validation")}
     summary = deepcopy(history["main"]) | {"annual_fit_audit": deepcopy(evidence["annual_folds"])}
     comparisons = {}
-    for key in ("VIX_increment", "Ridge_direct_vs_VIX_calibrated"):
+    for key in PAIRED_MODELS:
         original = history["paired"][key]
         comparisons[key] = {k: original[k] for k in ("mean", "n", "positive", "negative", "yearly")}
         comparisons[key]["interval"] = original["intervals"]["3"]
@@ -39,9 +40,9 @@ def test_reproduction_match_requires_attested_keys_and_all_aggregates(historical
 def test_missing_or_unexpected_pairs_prevent_verified_reproduction(historical_control):
     history, evidence, selection, summary, keys, pairs = historical_control
     for supplied, expected_differences in (
-        ({}, ["appariement.VIX_increment", "appariement.Ridge_direct_vs_VIX_calibrated"]),
-        ({"VIX_increment": pairs["VIX_increment"]}, ["appariement.Ridge_direct_vs_VIX_calibrated"]),
-        (pairs | {"GARCH_vs_EWMA": history["paired"]["GARCH_vs_EWMA"]}, ["appariement.GARCH_vs_EWMA"]),
+        ({}, [f"appariement.{key}" for key in PAIRED_MODELS]),
+        ({k: v for k, v in pairs.items() if k != "GARCH_vs_EWMA"}, ["appariement.GARCH_vs_EWMA"]),
+        (pairs | {"inconnu": {}}, ["appariement.inconnu"]),
     ):
         report = check_reproduction(history, evidence, selection, summary, keys, supplied)
         assert report["status"] == "CALCUL_TERMINE_ECART_ARCHIVE"

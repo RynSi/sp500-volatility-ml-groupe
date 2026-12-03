@@ -9,7 +9,7 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 ## Consulter le projet
 
 - [Notebook](projet.ipynb) pour suivre la couverture des données, les tests statistiques, la construction d’une ligne, les modèles et les résultats. Les graphiques sont intégrés aux sorties des cellules.
-- [Cours](COURS_PROJET.md) pour les formules, les choix scientifiques et les articles lus.
+- [Guide du calcul de A à Z](COURS_PROJET.md#18-suivre-une-prévision-du-fichier-à-la-perte) pour refaire une ligne, suivre les formules et retrouver chaque fonction Python.
 - [Dix diapositives](presentation/SP500_volatilite_ML.pdf) et [notes d’oral](presentation/ORAL_ET_QUESTIONS.md) pour préparer la présentation.
 
 ## Exécuter le parcours d’archives
@@ -36,7 +36,9 @@ python run.py --donnees data/raw
 
 La deuxième commande compare les empreintes des trois fichiers et consulte les résultats archivés. Pour reproduire les entraînements, utiliser la capture d’origine et le reçu d’usage décrit dans le [contrat des données](data/README.md). Le [cours §13](COURS_PROJET.md#13-actif-données-permissions-et-reproduction) explique la reproduction historique sous Conda/OpenBLAS et les limites de la configuration pip/Accelerate.
 
-En recalcul autorisé, le notebook peut aussi reconstruire les diagnostics de développement. La courbe datée des prévisions et les lignes individuelles demandent l’autorisation couvrant leur affichage et l’option `AFFICHER_VALEURS_LOCALES`. Pour partager le notebook, utiliser la version publiée ou effacer les sorties de la session locale.
+Le PDF du cours (p. 17) autorise un notebook ou des scripts Python et encourage leur combinaison. Le notebook exécute et explique les étapes. `run.py` et `src/` portent les mêmes fonctions pour le notebook, le terminal et les tests.
+
+En recalcul autorisé, renseigner `AUTORISATION` et `DONNEES` dans le notebook, redémarrer le noyau, puis exécuter toutes les cellules dans l’ordre. Le chargement, la construction du panel, les diagnostics, la sélection, les ajustements et les pertes sont exécutés dans des cellules distinctes. La courbe datée et les lignes individuelles demandent l’autorisation couvrant leur affichage et l’option `AFFICHER_VALEURS_LOCALES`. `ACQUERIR=True` est réservé aux URL institutionnelles du reçu et exige un dossier de destination explicite. Pour partager le notebook, utiliser les sorties du mode consultation ou effacer les sorties de la session locale. L’option `AUTORISATION_A20` concerne un lot distinct.
 
 ## Résultat à défendre
 
@@ -50,4 +52,4 @@ Le [cours §16.2](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-s
 
 ## Travailler à quatre et préparer la remise
 
-Le dépôt privé reçoit les contributions et les revues du groupe. Le tag `archive/cours-2026-12-01` conserve la version détaillée antérieure. Le cours demande une remise depuis le [fork officiel](https://github.com/RynSi/sp500-volatility-ml). La [procédure du groupe](CONTRIBUTING.md) précise comment collaborer et vérifier le périmètre des fichiers avant ce transfert.
+Le tag `archive/cours-2026-12-01` conserve la version détaillée antérieure. Le cours demande une remise depuis le [fork officiel](https://github.com/RynSi/sp500-volatility-ml). La [procédure du groupe](CONTRIBUTING.md) précise comment collaborer et vérifier le périmètre des fichiers avant ce transfert.

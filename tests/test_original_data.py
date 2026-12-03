@@ -105,3 +105,14 @@ def test_dense_evidence_integrity():
     changed["daily_metrics"]["ridge_h1"]["QLIKE"] += 0.1
     with pytest.raises(ValueError, match="contrast"):
         validate_dense_evidence(changed, history, keys)
+
+
+def test_invalid_configuration_stops_acquisition(monkeypatch, tmp_path):
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "configs/experiment.json").write_text("{}")
+    history = entry.archived()
+    monkeypatch.setattr(entry, "ROOT", tmp_path)
+    monkeypatch.setattr(entry, "capture_status", lambda *args: pytest.fail("Recherche de capture prématurée"))
+    monkeypatch.setattr(entry, "_acquire_exact", lambda *args: pytest.fail("Acquisition prématurée"))
+    with pytest.raises(ValueError, match="configuration historique"):
+        entry._verified_prices(tmp_path / "new", history, acquire=True)

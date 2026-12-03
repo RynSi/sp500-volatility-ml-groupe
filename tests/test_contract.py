@@ -119,3 +119,44 @@ def test_qlike_exact_positive_and_multiplier():
     assert qlike(y, multiplier * f).mean() < qlike(y, f).mean()
     with pytest.raises(ValueError, match="positive"):
         qlike(y, np.zeros(2))
+
+
+def test_real_annual_fit_and_verification_using_separate_functions(monkeypatch):
+    import run as entry
+    from course_research.evidence import fold_dates, key_proof
+    from threadpoolctl import threadpool_limits
+    from volatility_ml.pipeline import predict_folds, summarize
+
+    cfg = CONFIG | dict(validation_start="2019-01-01", test_start="2020-01-01", end="2020-12-31",
+                        seed=23, ridge_grid=[100], rf_leaf_grid=[50], boost_leaf_grid=[3],
+                        bootstrap_block=3, bootstrap_draws=100)
+    panel = make_panel(invented(), cfg)
+    expected_settings = {"ridge": 100, "rf": 50, "hgb": 3}
+    with threadpool_limits(limits=1):
+        chosen = entry.historical_selection(cfg, panel, {"selected": expected_settings})
+        predictions, fits = predict_folds(cfg, panel, chosen["selected"])
+    assert len(fits) == 1
+    assert fits[0]["garch"]["converged"]
+    assert predictions.main.sum() < len(predictions)
+    assert (predictions[["garch", "rf_h1_vix", "hgb_h1_vix", "ridge_h1_vix"]] > 0).all().all()
+
+    # Build a technical receipt for this independent algebraic panel.
+    initial = summarize(cfg, predictions, fits)
+    paired = entry.paired_diagnostics(predictions.loc[predictions.main], cfg, initial)
+    history = chosen | {
+        "main": {key: initial[key] for key in ("n_main", "n_daily", "main_metrics")},
+        "forecast_design": cfg,
+        "paired": {key: value | {"intervals": {"3": value["interval"]}} for key, value in paired.items()},
+    }
+    receipt = {"keys": key_proof(predictions), "annual_folds": fold_dates(fits)}
+    result = entry.historical_evaluation(panel, cfg, {}, history, receipt, initial, chosen, predictions, fits)
+    assert result["verification"]["status"] == "REPRODUCTION_VERIFIEE"
+    assert result["verification"]["grille_dense"] == "VERIFIEE"
+
+    monkeypatch.setattr(entry, "summarize", lambda *args: pytest.fail("Score avant le contrôle des lignes"))
+    for column, delta, message in (("label_end", pd.Timedelta(days=1), "maturités"),
+                                   ("y", 1e-5, "panel courant"), ("ewma", 1e-5, "panel courant")):
+        corrupted = predictions.copy()
+        corrupted.loc[corrupted.index[0], column] += delta
+        with pytest.raises(ValueError, match=message):
+            entry.historical_evaluation(panel, cfg, {}, history, receipt, initial, chosen, corrupted, fits)

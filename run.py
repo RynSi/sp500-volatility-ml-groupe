@@ -115,8 +115,7 @@ def archived_daily(history, key_receipt):
 
 def paired_diagnostics(main, cfg, summary):
     results = {}
-    for key in ("VIX_increment", "Ridge_direct_vs_VIX_calibrated"):
-        baseline, challenger = PAIRED_MODELS[key]
+    for key, (baseline, challenger) in PAIRED_MODELS.items():
         difference = qlike(main.y, main[baseline]) - qlike(main.y, main[challenger])
         interval = summary["primary_interval"] if key == "VIX_increment" else circular_interval(
             difference, cfg["bootstrap_block"], cfg["bootstrap_draws"], cfg["seed"]
@@ -131,8 +130,12 @@ def paired_diagnostics(main, cfg, summary):
     return results
 
 
-def _verified_panel(directory, history, *, urls=None, acquire=False):
-    """Load the historical calendar and panel after the caller validates permission."""
+def _verified_prices(directory, history, *, urls=None, acquire=False):
+    """Verify files, configuration and aligned observations before feature engineering."""
+    configuration_file = ROOT / "configs/experiment.json"
+    if digest(configuration_file) != history["provenance"]["frozen"]["config"]:
+        raise ValueError("La configuration historique a été modifiée.")
+    cfg = json.loads(configuration_file.read_text())
     status = capture_status(directory)
     if status["status"] != "CAPTURE_ORIGINALE_VERIFIEE" and acquire:
         if directory is None:
@@ -141,34 +144,58 @@ def _verified_panel(directory, history, *, urls=None, acquire=False):
         status = capture_status(directory)
     if status["status"] != "CAPTURE_ORIGINALE_VERIFIEE":
         raise FileNotFoundError("Les trois fichiers locaux ne correspondent pas aux empreintes originales.")
-    configuration_file = ROOT / "configs/experiment.json"
-    if digest(configuration_file) != history["provenance"]["frozen"]["config"]:
-        raise ValueError("La configuration historique a été modifiée.")
-    cfg = json.loads(configuration_file.read_text())
     prices, audit = load(status["directory"], cfg["end"])
     if audit != history["input_audit"]:
         raise ValueError("Contrat de données différent de l’archive.")
+    return prices, cfg, audit
+
+
+def historical_prices(directory, history, *, permission, acquire=False):
+    """One licensed acquisition/loading step shared by CLI and notebook."""
+    permit = _permission(permission)
+    return _verified_prices(directory, history, urls=permit.get("urls"), acquire=acquire)
+
+
+def _verified_panel(directory, history, *, urls=None, acquire=False):
+    prices, cfg, audit = _verified_prices(directory, history, urls=urls, acquire=acquire)
     return make_panel(prices, cfg), cfg, audit
+
+
+def historical_selection(cfg, panel, history):
+    chosen = select(cfg, panel)
+    if chosen["selected"] != history["selected"]:
+        raise ValueError("La sélection diffère de la version archivée.")
+    return chosen
 
 
 def reproduction(directory=None, *, permission=None, acquire=False, show_row_values=False,
                  include_notebook_diagnostics=False):
     """Recompute the original benchmark only under the documented data permission."""
-    permit = _permission(permission)
     history = archived()
     key_receipt = archived_keys(history)
     daily = archived_daily(history, key_receipt)
-    panel, cfg, audit = _verified_panel(directory, history, urls=permit.get("urls"), acquire=acquire)
+    prices, cfg, audit = historical_prices(directory, history, permission=permission, acquire=acquire)
+    panel = make_panel(prices, cfg)
     with threadpool_limits(limits=1):
-        chosen = select(cfg, panel)
-        if chosen["selected"] != history["selected"]:
-            raise ValueError("La sélection diffère de la version archivée.")
+        chosen = historical_selection(cfg, panel, history)
         predictions, folds = predict_folds(cfg, panel, chosen["selected"])
-        summary = summarize(cfg, predictions, folds)
-        backend = sorted({item["internal_api"] for item in threadpool_info() if item["user_api"] == "blas"})
+        return historical_evaluation(
+            panel, cfg, audit, history, key_receipt, daily, chosen, predictions, folds,
+            show_row_values=show_row_values, include_notebook_diagnostics=include_notebook_diagnostics,
+        )
+
+
+def historical_evaluation(panel, cfg, audit, history, key_receipt, daily, chosen, predictions, folds,
+                          *, show_row_values=False, include_notebook_diagnostics=False):
+    """Score explicit dated predictions and verify identity against the historical evidence."""
     keys = key_proof(predictions)
-    if not pd.DatetimeIndex(predictions.label_end).equals(pd.DatetimeIndex(panel.loc[predictions.index, "label_end"])):
+    rows = panel.loc[predictions.index]
+    if not pd.DatetimeIndex(predictions.label_end).equals(pd.DatetimeIndex(rows.label_end)):
         raise ValueError("Les maturités des prévisions diffèrent du calendrier de la cible.")
+    if not predictions[["y", "ewma"]].equals(rows[["y", "ewma"]]):
+        raise ValueError("La cible ou la référence EWMA des prévisions diffère du panel courant.")
+    summary = summarize(cfg, predictions, folds)
+    backend = sorted({item["internal_api"] for item in threadpool_info() if item["user_api"] == "blas"})
     main = predictions.loc[predictions.main]
     paired = paired_diagnostics(main, cfg, summary)
     verification = check_reproduction(history, key_receipt, chosen, summary, keys, paired)

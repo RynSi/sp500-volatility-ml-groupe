@@ -5,6 +5,8 @@ from math import fsum, isclose, isfinite
 
 import pandas as pd
 
+from course_research.reporting import PAIRED_MODELS
+
 # Applied only to aggregates. Dates, counts and key fingerprints must agree exactly.
 REL_TOL = 1e-8
 ABS_TOL = 1e-12
@@ -148,7 +150,7 @@ def check_reproduction(history, key_receipt, selection, summary, keys, paired):
     )
     # The VIX block-3 interval is part of the frozen main test. The direct
     # comparison was documented in the later review, on the same prediction rows.
-    required_pairs = ("VIX_increment", "Ridge_direct_vs_VIX_calibrated")
+    required_pairs = PAIRED_MODELS
     for contrast in required_pairs:
         if contrast not in paired:
             differences.append(f"appariement.{contrast}")

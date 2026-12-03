@@ -1,6 +1,6 @@
 # Comprendre et défendre l’expérience de prévision du risque S&P 500
 
-Version consolidée du 2 décembre 2026. Les résultats financiers publiés ici viennent de la même capture de marché que le projet initial. La courbe implicite à plusieurs maturités reste un protocole de recherche préparé.
+Version consolidée du 2 décembre 2026, parcours de reproduction révisé le 3 décembre. Pour une lecture de bout en bout, le [§18](#18-suivre-une-prévision-du-fichier-à-la-perte) suit une date réelle attestée, refait les calculs à la main et indique les cellules correspondantes. Les résultats financiers publiés ici viennent de la même capture de marché que le projet initial. La courbe implicite à plusieurs maturités reste un protocole de recherche préparé.
 
 ## 1. La question financière exacte
 
@@ -877,4 +877,168 @@ La remise demande un transfert par le groupe vers le [fork officiel](https://git
 
 **Vérification du notebook avec ses sorties intégrées.** Dans une copie sans fichiers de marché, les seize cellules de code ont fonctionné en consultation normale, avec l’attestation de dates absente, puis avec une doublure alimentée par les agrégats historiques. Seules les sorties du parcours de consultation ont été conservées. Les onze graphiques sont intégrés au notebook et ont été inspectés. Le test de seuil ajuste réellement un arbre sur des nombres algébriques. Les 71 tests du dépôt couvrent notamment les nouvelles formules et gardes de développement. Le recalcul financier sur capture originale et l’affichage local des trajectoires n’ont pas été exécutés pour cette révision.
 
-**Vérification de la dernière révision.** L’extraction dense correspond à l’évaluation dont le SHA256 figure dans l’attestation. Les dix-sept cellules du cahier ont été exécutées en copie sans données de marché, avec l’attestation présente puis absente. La lecture des résultats de reproduction a également été exécutée avec une doublure issue de l’évaluation historique. Douze graphiques sont intégrés dans le fichier partagé. Les 75 tests vérifient notamment le raccord des deux grilles et le refus d’ajuster le modèle enrichi lorsque les références dérivent. Les ajustements réels de ce contrôle utilisent des tableaux algébriques. L’extension sur la capture de marché reste conditionnée à l’autorisation couvrant cet usage.
+**Vérification du commit `372fe9c`.** L’extraction dense correspond à l’évaluation dont le SHA256 figure dans l’attestation. Les dix-sept cellules du cahier ont été exécutées en copie sans données de marché, avec l’attestation présente puis absente. La lecture des résultats de reproduction a également été exécutée avec une doublure issue de l’évaluation historique. Douze graphiques sont intégrés dans le fichier partagé. Les 75 tests vérifient notamment le raccord des deux grilles et le refus d’ajuster le modèle enrichi lorsque les références dérivent. Les ajustements réels de ce contrôle utilisent des tableaux algébriques. L’extension sur la capture de marché reste conditionnée à l’autorisation couvrant cet usage.
+
+## 18. Suivre une prévision, du fichier à la perte
+
+Cette lecture suit la première origine du pseudo-test, **le lundi 3 janvier 2022**. Les dates et les effectifs viennent de l’[attestation des clés historiques](results/cles_historiques.json). Les exemples numériques annoncés comme algébriques servent à refaire les calculs à la main. Les prix de l’indice et les prévisions individuelles restent dans la capture et les sorties locales autorisées.
+
+### 18.1 Les entrées et les premières décisions
+
+Pour cette étude, la question est l’amplitude des fluctuations à venir sur l’**indice de prix** S&P 500. Le VIX vient des options sur ce même sous-jacent. Appairer SPX et VIX permet de mesurer l’apport d’un indicateur d’options sur l’indice que l’on cherche à prévoir. L’expérience H13 du laboratoire utilisait notamment des actions et des barres OHLC. Transposer ses variables exige de repartir de ce que fournit réellement la nouvelle capture. Ici la clôture SPX fournit des rendements entre clôtures, dont la variation pendant la nuit. Elle ne contient ni plus haut ni plus bas de séance et ne sépare pas les mouvements nocturnes et intrajournaliers.
+
+Le **1ᵉʳ décembre 2016** et le **30 novembre 2026** viennent de la couverture attestée des fichiers. Les dates de début et de fin ne témoignent pas d’une optimisation du score. Les premières séances servent à initialiser les états et les fenêtres. La validation 2019–2021 permet de choisir dans une petite grille avec plusieurs années et des environnements de marché différents. L’évaluation commence ensuite en 2022 et avance avec des réentraînements annuels. Ce choix donne cinq périodes d’évaluation pour un seul indice. Il ne rend ni 2019 ni la coupure annuelle optimales par construction.
+
+| Objet reçu ou préparé | Contrôle d’entrée | Pourquoi ce contrôle intervient ici |
+|---|---|---|
+| Trois fichiers fournisseur | Empreintes SHA256, puis colonnes attendues et dates uniques dans l’ordre | Une série rediffusée ou révisée peut porter le même nom. L’empreinte identifie la capture. |
+| Dates de clôture | Réindexation sur les séances XNYS, absence de trous SPX, pointage des écarts de VIX | Une position dans une fenêtre doit toujours désigner la même séance pour toutes les variables. |
+| Valeurs | Prix et VIX connus strictement positifs, valeurs flottantes finies | Le rendement logarithmique exige des prix positifs. Les divisions et le log des variances exigent un dénominateur ou un argument positif. |
+| Autorisation et configuration | Reçu local, périmètre d’usage et empreinte de la configuration | Ces preuves interviennent avant l’acquisition et avant la lecture des observations pour apprendre. |
+
+L’horodatage de réception n’est pas contenu dans les dates de séance. Le VIX est donc décalé à la séance précédente. En revanche, la clôture SPX du 3 janvier entre dans les entrées de cette date, sous l’hypothèse explicite qu’on l’a observée. Le calendrier permet d’étudier ces conventions de prévision, sans attester une exécution réelle sur cette clôture.
+
+### 18.2 Remonter une ligne à la main
+
+Prenons trois clôtures **algébriques** 100, 110, 99 pour comprendre le log. Les rendements simples sont +10 % puis −10 %. Leur somme vaut zéro alors que le niveau final est de 99. Le rendement simple composé vaut
+
+$$
+(1+0{,}10)(1-0{,}10)-1=-0{,}01.
+$$
+
+Le logarithme conserve cette composition sous forme additive.
+
+$$
+\log\!\left(\frac{110}{100}\right)
++\log\!\left(\frac{99}{110}\right)
+=\log\!\left(\frac{99}{100}\right).
+$$
+
+Le code produit ainsi des variations comparables lorsque le niveau de l’indice change sur dix ans. Les variations restent en décimal. Pour la cible, on élève **chaque** rendement au carré, puis on moyenne la fenêtre. Un rendement cumulé nul peut cacher de gros mouvements opposés. Dans un exemple de vingt rendements logarithmiques où deux valent +0,02 et −0,02 et les autres valent zéro, le rendement cumulé est nul et la cible vaut
+
+$$
+Y_{20}=\frac{0{,}02^2+(-0{,}02)^2}{20}
+=0{,}00004.
+$$
+
+Vingt séances donnent une mesure du risque sur environ un mois ouvré. Une journée extrême pèse encore dans le carré, mais la cible regroupe plusieurs journées. Le code vise une **moyenne de carrés quotidiens**. Une somme serait vingt fois plus grande. Dans cet exemple algébrique, l’annualisation en volatilité donne $100\sqrt{252\times0{,}00004}\approx10{,}04$ points. Ni 252 ni 20 ne convertissent exactement trente jours calendaires de VIX en vingt séances américaines.
+
+Pour la vraie origine, les arguments du calcul sont les suivants. Chaque date dans une fenêtre de rendements désigne le **point d’arrivée** d’un rendement. Le premier rendement d’une fenêtre de soixante séances commence avec la clôture précédente, le 7 octobre 2021.
+
+| Colonne | Séances utilisées pour la ligne du 3 janvier 2022 | Opération et rôle dans cette ligne |
+|---|---|---|
+| `log_rv5` | Rendements du 28 décembre 2021 au 3 janvier 2022 | Moyenne des cinq carrés, puis log. Réagit vite à un gros mouvement récent. |
+| `log_rv20` | Rendements du 6 décembre 2021 au 3 janvier 2022 | Moyenne des vingt carrés, puis log. Compare une mémoire du même ordre de grandeur que l’horizon prédit. |
+| `log_rv60` | Rendements du 8 octobre 2021 au 3 janvier 2022 | Moyenne des soixante carrés, puis log. Un gros mouvement pèse moins que dans RV5. |
+| `downside20` | Même fenêtre de vingt rendements | Somme des seuls carrés des baisses, divisée par la somme de tous les carrés. Sépare la part baissière du niveau déjà mesuré par RV20. |
+| `signed5` | Même fenêtre de soixante rendements et état EWMA au 3 janvier | Moyenne signée, poids normalisés et divisés par deux tous les cinq retards. Division finale par la racine d’EWMA. Garde le sens et l’ordre des mouvements. |
+| `log_vix_lag1` | Clôture VIX du 31 décembre 2021 | Division des points par 100, carré, division par 252 et log. L’entrée vient du marché des options plutôt que des seuls rendements SPX. |
+| `y`, la réponse d’évaluation | Rendements du 4 janvier au 1ᵉʳ février 2022 | Moyenne des vingt carrés. Le code marque le 1ᵉʳ février comme fin de cible. Chaque rendement de cette fenêtre est postérieur à l’origine. |
+
+Sans autorisation d’affichage de la capture, on peut vérifier ces dates, les formules et le parcours de code. Avec l’autorisation requise, la [cellule du notebook](projet.ipynb) recompose les six variables et Y20 à partir de tranches du panneau, puis compare le résultat au calcul vectorisé.
+
+Les fenêtres de 5, 20 et 60 ont des rôles différents, mais elles partagent des observations. Cela borne l’interprétation du coefficient associé à l’une d’elles. Par exemple, un gros carré le 3 janvier augmente les trois moyennes à la fois. Une corrélation élevée avec Y20 n’implique pas que cette colonne apporte une information **en plus des deux autres**. Dans le protocole principal, les groupes sont éprouvés par retrait ou ajout de colonnes à modèle commun. La durée individuelle de chaque fenêtre est un choix fixe, non une découverte sur le pseudo-test.
+
+**Pourquoi les diagnostics du développement précèdent l’apprentissage.** On observe si les carrés de rendements se ressemblent à des retards successifs. Une autocorrélation à cinq séances est la corrélation d’une série avec elle-même décalée de cinq séances. Ljung–Box agrège les autocorrélations des dix premiers retards, avec une correction d’effectif. Si $\widehat\rho_k$ est l’autocorrélation estimée au retard $k$, le code utilise
+
+$$
+Q_{\mathrm{LB}}=n(n+2)\sum_{k=1}^{10}\frac{\widehat\rho_k^{\,2}}{n-k}.
+$$
+
+ARCH-LM pose une question différente. Il retire la moyenne du développement aux rendements, puis régresse le carré des rendements recentrés $e_t^2=(r_t-\overline r)^2$ sur dix carrés passés. Les dix premiers points servent de retards plutôt que de cibles. Le code forme la statistique à partir des 1 190 réponses restantes.
+
+$$
+e_t^2=b_0+\sum_{j=1}^{10}b_je_{t-j}^2+\varepsilon_t,
+\qquad
+\mathrm{LM}=(1\,200-10)R^2.
+$$
+
+Le résultat archivé donne $R^2\simeq0{,}4338$ et $\mathrm{LM}\simeq516{,}26$. Il indique une forte dépendance des carrés dans cette régression auxiliaire sous les hypothèses asymptotiques du test. La dépendance observée motive des modèles de variance dynamique. Elle ne classe pas Ridge, GARCH, forêt ou VIX sur une période future. [Calcul et différences entre les diagnostics](src/course_research/development.py) · [Chiffres archivés](results/historique.json)
+
+### 18.3 Décider quelles lignes peuvent apprendre et comment elles apprennent
+
+La coupure 2022 est le **3 janvier** et la dernière fin de cible admise dans les **1 200 lignes** de son train est le **31 décembre 2021**. Tester seulement « origine avant 2022 » inclurait des origines de décembre dont une partie de Y20 appartient à janvier. La purge compare donc la **fin de cible** à la coupure stricte. Après le gel, les coefficients, les feuilles des arbres et les facteurs de niveau restent fixes pendant le bloc annuel. En revanche, un état de variance peut revenir à jour avec chaque nouveau rendement autorisé. À la coupure suivante, les données devenues mûres peuvent entrer dans l’apprentissage. La première date du pseudo-test n’est pas remise dans le train 2022.
+
+On sélectionne les hyperparamètres en 2019–2021. Une cellule du notebook affiche ces scores de validation et le choix convenu, avant l’ajustement des années 2022–2026. Pour l’apprentissage de Ridge, les colonnes du train sont standardisées une par une. Par exemple, si un log de variance est égal à −8 et que le train lui donne une moyenne de −9 et un écart-type de 0,5, son entrée standardisée est $( -8-(-9))/0{,}5=2$. La ligne du 3 janvier peut recevoir ce calcul. Elle ne participe pas aux statistiques utilisées pour le faire.
+
+- **Ridge direct** apprend le logarithme de la cible. **Ridge hybride** apprend le logarithme du ratio cible/EWMA. La correction est donc relative à un niveau de risque déjà calculé. Dans les deux cas, on limite les grands coefficients par la pénalité de Ridge. La même valeur de pénalité est conservée lorsque le VIX est ajouté. Des coefficients différents peuvent alors s’ajuster aux mêmes lignes, ce qui mesure l’utilité marginale du VIX sous une procédure commune.
+- **OLS** apprend le même type de relation linéaire sans contraction Ridge. Ce témoin aide à distinguer le rôle de la pénalité et celui des entrées. Le code optimise une erreur quadratique d’apprentissage sur l’échelle logarithmique. Il classe les prévisions selon une **autre** fonction, la QLIKE, sur l’échelle de Y20. Voir §6.4 et §9.
+- **RV20, EWMA et GARCH** utilisent les niveaux et les rendements passés avec des dynamiques différentes. RV20 garde vingt poids identiques. EWMA donne un poids décroissant aux carrés anciens. GARCH estime une réaction au choc et un niveau de long terme, puis moyenne ses vingt prévisions. Le VIX recalibré est un autre témoin fort. Il ajuste un unique multiplicateur sur des cibles mûres, avec l’objectif QLIKE dérivé au §6.3.
+
+**Comment un arbre choisit son seuil.** L’arbre de démonstration reçoit quatre entrées algébriques $x=(0,1,2,3)$ et leurs quatre réponses $z=(0,0{,}2,0{,}8,1)$. Dans une feuille $B$, choisir une constante $c$ revient à minimiser $\sum_{i\in B}(z_i-c)^2$. En annulant la dérivée $2\sum_{i\in B}(c-z_i)$, on obtient la moyenne des réponses de la feuille. Une coupure est donc évaluée après avoir placé chaque branche à sa propre moyenne.
+
+| Seuil testé | Réponses à gauche | Réponses à droite | Somme des carrés résiduels |
+|---:|---|---|---:|
+| 0,5 | 0 | 0,2 / 0,8 / 1 | 0,3467 |
+| 1,5 | 0 / 0,2 | 0,8 / 1 | 0,0400 |
+| 2,5 | 0 / 0,2 / 0,8 | 1 | 0,3467 |
+
+Sans division, la prédiction est 0,5 et la perte totale vaut 0,68. La meilleure coupure, à 1,5, réduit cette perte de 0,64. À gauche, la moyenne de 0 et 0,2 est 0,1. À droite, la moyenne de 0,8 et 1 est 0,9. La même logique permet au modèle de découper une seconde variable dans une branche, donc de révéler une interaction. L’exemple isole le choix d’un seuil. Les seuils de marché des arbres historiques ne sont pas conservés dans le fichier d’évaluation agrégé.
+
+**La forêt réelle** répète des divisions de ce type sur 150 échantillons tirés avec remise au sein du train, puis moyenne les sorties logarithmiques. Avec $n$ tirages dans $n$ lignes, le nombre moyen de lignes distinctes d’un bootstrap est $n[1-(1-1/n)^n]$, soit environ 63 % de $n$. Les tirages sont un mécanisme d’estimation de la forêt. Ils ne constituent pas une preuve d’indépendance des labels voisins. Le minimum de 50 observations par feuille a battu 20 en validation. Il empêche les feuilles de se spécialiser sur quelques lignes dont les cibles peuvent se recouvrir.
+
+**Le boosting réel** construit ses divisions à partir de classes de valeurs et apprend des corrections successives aux résidus sur l’échelle logarithmique. Pour une feuille de résidus $e_i$, avec la régularisation L2 de feuille de coefficient 1 et des observations de poids un, la mise à jour constante minimise
+
+$$
+\frac12\sum_{i\in B}(e_i-v)^2+\frac12 v^2,
+\qquad
+v^*=\frac{\sum_{i\in B}e_i}{|B|+1}.
+$$
+
+La dérivée vaut $(|B|+1)v-\sum e_i$, d’où le dénominateur. Le pas de 0,05 limite l’amplitude ajoutée à chaque étape. Le code compare au plus trois ou sept feuilles par arbre, retient trois en validation, impose au moins 30 observations par feuille et fixe 120 étapes sans arrêt anticipé. La division de l’exemple pédagogique peut créer des feuilles de deux lignes. Ces feuilles sont admissibles pour la démonstration, tandis que les estimateurs réels suivent leurs seuils minimaux. [Code et réglages](src/volatility_ml/models.py) · [Forêt scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestRegressor.html) · [Boosting scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html)
+
+### 18.4 Passer du résultat d’un modèle à un résultat de l’expérience
+
+Pour un modèle hybride, le prédicteur apprend une correction log $\widehat g(X_t)$. La cellule multiplie $\exp(\widehat g(X_t))$ par EWMA et par le facteur de retransformation de train. Pour comprendre pourquoi le facteur peut changer la prévision, prenons deux résidus log **algébriques**, $\log 2$ et $-\log 2$. Leur moyenne sur l’échelle log vaut zéro. Une fois exponentiés, les deux nombres sont 2 et 0,5. Leur moyenne vaut 1,25. Ce facteur corrige le passage en niveau dans l’apprentissage sans garantir celui des crises futures.
+
+Quand la cible du 3 janvier est mûre, chaque modèle reçoit **le même** $Y_t$ en évaluation. Pour une prévision algébrique à la moitié de la cible, le rapport $Y_t/f_t$ vaut 2 et la perte vaut $1-\log 2\approx0{,}307$. Pour une prévision au double de la cible, elle vaut $\log 2-\tfrac12\approx0{,}193$. QLIKE pénalise davantage cette sous-estimation que cette surestimation du même facteur. La différence de pertes du témoin et du modèle enrichi est calculée sur la même origine. Le nombre d’origines et la grille sont identiques pour les deux. Cette comparaison mesure une erreur statistique sur le risque. Elle ne s’exprime ni en points d’indice ni en profit.
+
+| Question posée | Résultat observé ou état de la preuve |
+|---|---|
+| Le VIX ajoute-t-il quelque chose aux entrées du Ridge hybride ? | Gain QLIKE d’environ 0,01574 sur 61 origines et 0,01429 sur 1 212 origines. La première grille est principale. |
+| Le Ridge direct bat-il le VIX seul recalibré ? | Avantage de 0,00140 sur la grille principale, avec intervalle traversant zéro. Écart de −0,00415 sur la grille quotidienne. Supériorité non établie. |
+| La mémoire signée vaut-elle son coût d’interprétation ? | Gain descriptif d’environ 0,01302 sur la grille principale, de 0,00206 en quotidien et signe défavorable lorsqu’on retire 2025 de la première grille. |
+| Les variables de signe aident-elles quand VIX est déjà inclus ? | H0+VIX moins H1+VIX en QLIKE vaut +0,00246 sur 61 origines et −0,00626 sur 1 212 origines. La comparaison change à la fois la part baissière et la mémoire signée. Elle compare leur apport conjoint, sans intervalle ni estimation d’un effet individuel. |
+| La dernière révision a-t-elle produit un gain sur le marché ? | Elle a rétabli l’accès aux agrégats denses attestés et la comparaison de sensibilité. Elle a corrigé une référence dense manquante dans le lanceur A20. Aucun des scores du lot principal n’a changé. |
+| La variable A20 mérite-t-elle une conclusion prédictive ? | La définition et la procédure d’appariement sont documentées au §16.2. Son gain futur reste à mesurer contre le Ridge direct et le VIX recalibré, sous autorisation dédiée. |
+| Où est l’alpha ? | L’expérience prévoit le second moment des rendements. Un test d’alpha demanderait des rendements de positions exécutables, une référence de portefeuille, des coûts et un protocole prospectif propre. |
+
+La littérature fournit des hypothèses et des contrepoints utiles. Patton et Sheppard obtiennent des asymétries avec des semivariances construites en intrajournalier. Nous testons une **part** de carrés baissiers sur des clôtures, dont l’apport est légèrement défavorable seul dans le lot principal. Engle et Gallo combinent rendements absolus, amplitudes haut–bas et variance intrajournalière. Cela illustre l’intérêt d’observables complémentaires, mais ni l’intervalle haut–bas ni la variance intrajournalière ne sont identifiables avec nos trois fichiers. Patton explique le rôle des pertes robustes sous des hypothèses sur le proxy de variance. Ce résultat motive QLIKE et les vérifications de sensibilité sans assimiler notre Y20 à une variance latente mesurée sans erreur. [Patton et Sheppard, équation 6 et §III](https://public.econ.duke.edu/~ap172/Patton_Sheppard_REStat_2015.pdf) · [Engle et Gallo](https://web-static.stern.nyu.edu/rengle/EngleGallo.pdf) · [Patton, définition de robustesse et propositions](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf)
+
+### 18.5 Refaire l’expérience avec le notebook et le code Python
+
+Le PDF de cours, p. 17, accepte **un notebook Jupyter ou des scripts Python**, et encourage fortement leur combinaison. La consigne sur GitHub indique les deux formats autorisés. Le [notebook](projet.ipynb) expose le déroulement et montre les tables et graphiques à l’endroit où ils prennent leur sens. Les fichiers `.py` portent les fonctions communes réutilisées par le terminal, le notebook et les tests. Une correction des règles de données, de maturité ou de projection se fait ainsi dans le fichier qui fait autorité pour tous les parcours. [Consignes GitHub, §6](https://github.com/MohamedelfakirX/ai_in_finance_project/blob/master/PROJECT_GUIDELINES.md#6-expected-deliverables)
+
+| Étape du notebook | Appel effectif | Sortie remise à l’étape suivante |
+|---|---|---|
+| 1. Récupération et contrôle | `historical_prices` dans [run.py](run.py), qui appelle le lecteur [data.py](src/volatility_ml/data.py) | Clôtures SPX/VIX alignées, configuration exacte et audit de capture |
+| 2. Transformation et construction | `make_panel` dans [data.py](src/volatility_ml/data.py) | Rendements, EWMA, variables, date de fin de cible, Y20 et masque du support commun |
+| 3. Exploration du développement | `development_diagnostics` dans [development.py](src/course_research/development.py) | Distribution, corrélations, autocorrélations et tests du bloc antérieur |
+| 6. Découpage et sélection des réglages | `annual_folds` dans [data.py](src/volatility_ml/data.py) et `historical_selection` dans [run.py](run.py) | Coupures, lignes mûres, scores de validation et réglages communs aux variantes |
+| 7. Ajustement annuel | `predict_folds` dans [pipeline.py](src/volatility_ml/pipeline.py), estimateurs de [models.py](src/volatility_ml/models.py) et [garch.py](src/volatility_ml/garch.py) | Prévisions positives appariées, indicateur de grille principale, audit de calibration |
+| 8. Évaluation et preuve | `historical_evaluation` dans [run.py](run.py) | Métriques, écarts appariés, statut de concordance des résultats et des clés |
+| Extension séparée | `amplitude_comparison` dans [run.py](run.py) | Comparaison A20 seulement avec un reçu distinct et des références concordantes |
+
+En **consultation**, les cellules lisent l’évaluation archivée et reproduisent sa présentation. Elles signalent quelle preuve manque si une attestation est indisponible. En **recalcul autorisé**, la première cellule de réglages désigne la capture et son reçu, puis les cellules suivantes effectuent chaque transformation, estimation et contrôle. Un téléchargement éventuel est une option d’acquisition contrôlée, avec les URL institutionnelles du reçu et une nouvelle destination. Des fichiers plus récents ou équivalents en apparence ne remplacent pas la capture attestée. Avec les droits requis, `AFFICHER_VALEURS_LOCALES` montre une ligne complète, les vingt carrés et des trajectoires. Une version destinée à être partagée garde l’affichage agrégé. [Contrat de données et commandes](data/README.md)
+
+### 18.6 Transformer une prévision de risque en hypothèse économique
+
+Le même Y20 reste inchangé lorsqu’on remplace chaque rendement futur par son opposé. Par exemple, une hausse de 2 % et une baisse de 2 % ont le même carré, mais leurs effets sur une position longue sont opposés. Une prévision de variance décrit la taille des mouvements possibles. Pour estimer un gain net ou un alpha, il faut une règle de position, un prix exécutable et une référence économique.
+
+Le rôle de la variance vient d’une décision de taille. Dans un exemple théorique à une période, soit $w$ la fraction du capital exposée, $\mu$ le rendement excédentaire conditionnel attendu, $\sigma^2$ sa variance conditionnelle et $\gamma>0$ le poids accordé au risque. En supposant une poche sans risque pour le reste du capital, l’objectif quadratique est
+
+$$
+\begin{aligned}
+J(w) &=w\mu-\frac{\gamma}{2}w^2\sigma^2,\\[4pt]
+J'(w)&=\mu-\gamma w\sigma^2,\\[4pt]
+w^\star &=\frac{\mu}{\gamma\sigma^2}.
+\end{aligned}
+$$
+
+Le maximum intérieur est valide avec $\sigma^2>0$ car $J''(w)=-\gamma\sigma^2<0$. Cette équation motive le dimensionnement lorsque la direction et le rendement attendu sont donnés. Elle fait apparaître l’information que le devoir ne prédit pas, $\mu$. Dans notre cas, Y20 s’exprime en variance quotidienne moyenne. Une application à un rendement cumulé doit aussi préciser sa convention d’horizon et les dépendances entre rendements. On ne peut pas identifier une variance de portefeuille nette à partir du seul score QLIKE.
+
+Moreira et Muir (§I, équation 1) réduisent l’exposition à des facteurs lorsque la variance réalisée du mois passé est élevée et documentent des gains pour leur construction. Cederburg et ses coauteurs confrontent ces portefeuilles à des alternatives non ajustées sur 103 stratégies. Leurs comparaisons hors échantillon et réalisables en temps réel ne confirment pas une amélioration systématique. Pour notre devoir, une question économique défendable serait de comparer deux **règles de taille identiques sauf pour la prévision de risque**, avec les mêmes plafonds, les mêmes dates d’exécution et les mêmes frais. On vérifierait le risque réalisé et la performance nette face au VIX recalibré et à une exposition fixe. Cette piste demande des prix négociables et une chronologie vérifiable. Aucun gain net ni alpha ne provient des scores actuels. [Moreira et Muir](https://amoreira2.github.io/alan-moreira.github.io/VolPortfolios_published.pdf) · [Cederburg et al.](https://doi.org/10.1016/j.jfineco.2020.04.015)
+
+### 18.7 Vérification du cahier et limites de la reproduction
+
+Les 23 cellules ont été exécutées dans Jupyter en consultation, avec l’attestation de dates présente puis absente. La consultation conserve 12 graphiques d’archives et d’exemples algébriques. Le chemin de recalcul a aussi été exécuté de bout en bout avec trois CSV techniques temporaires construits hors dépôt. Les fonctions de lecture, de transformation, de test statistique, de sélection, de calibration GARCH, d’ajustement des modèles ML et de score ont réellement fonctionné. Seuls les lecteurs des preuves historiques ont reçu une attestation technique dédiée à cette fixture. Aucun résultat de la fixture ne figure dans le notebook partagé. Le téléchargement institutionnel et le recalcul sur la capture de marché originale restent conditionnés par l’autorisation. Les 77 tests du dépôt contrôlent notamment le refus d’acquérir sous une configuration modifiée et le refus de calculer les pertes si Y20, EWMA ou les maturités divergent du panel courant. Les sept blocs d’équations de la section 18 ont été composés hors ligne et inspectés.
