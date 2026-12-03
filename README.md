@@ -14,14 +14,18 @@ Enseignants du cours · Mohamed El Fakir et Nicolas de Roux. Échéance · diman
 
 ## Exécuter le parcours d’archives
 
-Depuis la racine du dépôt, dans un environnement Python avec les dépendances du projet.
+Pour une première lecture, ouvrir le notebook sur GitHub. Les explications et les figures archivées sont accessibles depuis le dépôt. Pour exécuter les cellules, récupérer le dossier complet avec **Code → Download ZIP** ou en clonant le dépôt. Avec **Python 3.11** installé, ouvrir un terminal dans le dossier du projet. Sur macOS ou Linux.
 
 ```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python run.py
 ```
 
-Ouvrir ensuite le notebook avec cet interpréteur et exécuter toutes ses cellules. Ses tableaux et graphiques par défaut proviennent des agrégats de l’expérience SPX/VIX. Les fichiers source sont facultatifs pour cette consultation.
+Sous Windows, créer l’environnement avec `py -3.11 -m venv .venv` et l’activer dans PowerShell avec `.\.venv\Scripts\Activate.ps1`. Les deux dernières commandes sont les mêmes.
+
+Dans **VS Code** avec l’extension Jupyter, ouvrir le dossier du projet puis `projet.ipynb`. Choisir le noyau Python de `.venv` en haut à droite et cliquer sur **Run All**. Le résultat attendu de `python run.py` est `RESULTATS_HISTORIQUES_ARCHIVES`. Si les fichiers de marché sont absents, le parcours d’archives fonctionne avec les preuves agrégées du dépôt. [Mode d’emploi de VS Code](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 
 ## Vérifier le code et les preuves
 

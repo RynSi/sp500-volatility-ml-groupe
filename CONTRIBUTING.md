@@ -2,7 +2,11 @@
 
 ## Rejoindre le dépôt privé
 
-Le propriétaire ouvre les [paramètres d’accès](https://github.com/RynSi/sp500-volatility-ml-groupe/settings/access), choisit **Add people** et ajoute chaque compte GitHub du groupe. Après acceptation, chaque collaborateur peut consulter le projet et pousser ses changements. Le lien du dépôt sert à ouvrir le projet une fois l’accès accepté. [Procédure d’invitation GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository)
+1. Connecté au compte propriétaire, ouvrir les [paramètres d’accès du dépôt privé](https://github.com/RynSi/sp500-volatility-ml-groupe/settings/access).
+2. Dans **Collaborators**, cliquer sur **Add people**, sélectionner le pseudo GitHub du camarade, puis confirmer **Add … to this repository**. Répéter pour chacun des trois comptes.
+3. Demander à chacun d’accepter son invitation depuis son compte GitHub. Il peut ensuite ouvrir le [dépôt du groupe](https://github.com/RynSi/sp500-volatility-ml-groupe), consulter les fichiers et pousser ses modifications.
+
+La page **Collaborators** permet de vérifier si chaque invitation est encore en attente. Après acceptation, proposer les modifications sur une branche personnelle en suivant la procédure ci-dessous. [Invitations GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository) · [Droits de lecture et d’écriture](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
 
 ## Se répartir le travail
 
