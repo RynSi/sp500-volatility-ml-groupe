@@ -1,6 +1,18 @@
 # Comprendre et défendre l’expérience de prévision du risque S&P 500
 
-Version de remise auditée le 4 décembre 2026. Le [§18](#18-suivre-une-prévision-du-fichier-à-la-perte) suit une date réelle et refait les calculs à la main. Le [§22](#22-contrôle-empirique-du-budget-de-risque-sur-spx) relie les prévisions au contrôle du risque observé. Le [§23](#23-audit-de-la-version-de-remise) récapitule les preuves, les corrections et les conditions de reproduction.
+Version de remise auditée le 4 décembre 2026. Pour découvrir le projet, lire d’abord le tableau ci-dessous, puis suivre [une date de prévision](#18-suivre-une-prévision-du-fichier-à-la-perte) et [la décision de taille sur la même date](#221-protocole-fixé-avant-lecture-des-résultats). Les [preuves de reproduction](#23-audit-de-la-version-de-remise) sont réunies en fin de cours.
+
+## 0. Qu’avons-nous testé ?
+
+Le projet part d’une question de prévision, puis pose une question de gestion. Au moment où l’on observe une nouvelle clôture du S&P 500, quelle sera l’ampleur de ses mouvements pendant les vingt séances suivantes ? Une fois cette ampleur prévue, quelle fraction du capital exposer pour viser 10 % de risque annualisé ?
+
+| Étude | Ce que les modèles produisent | Comment on les juge | Ce qui a été fait |
+|---|---|---|---|
+| **1. Prévision du risque SPX** | Une estimation de la moyenne des carrés des vingt prochains rendements, appelée **Y20** | Sur chaque même date, on compare les prévisions au Y20 réalisé avec la perte QLIKE. Une perte plus faible indique une meilleure prévision selon ce critère. | **Exécuté.** Comparaison principale sur 61 dates espacées, puis contrôle de sensibilité sur 1 212 dates quotidiennes. L’ajout du VIX au même Ridge hybride améliore les deux moyennes. [Résultats](#10-résultats-du-lot-principal-sur-les-mêmes-61-origines) |
+| **2. Dimensionnement du risque sur SPX** | La prévision passe dans une règle commune qui fixe un **poids d’exposition** entre 0 % et 100 % | Après deux séances d’attente, on mesure sur vingt séances l’écart entre l’amplitude observée de l’exposition et le budget de 10 %. | **Exécuté.** 61 blocs sur les mouvements historiques de SPX. Le Ridge direct et le VIX recalibré donnent un contrôle du risque très proche. [Résultats](#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
+| **3. Performance nette d’un portefeuille SPY–cash** | La même règle fixerait combien investir dans l’ETF SPY et combien laisser en cash USD. | Un backtest de richesse utiliserait les ouvertures négociables, les distributions de l’ETF, la rémunération du cash et les frais. Le critère principal combinerait rendement net et risque. | **Protocole et moteur testés sur des cas techniques.** L’évaluation de marché reste à exécuter. Le flux SPY local ne couvre que 59 des 61 fenêtres complètes attendues et la preuve d’usage reste à établir. [Protocole](#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) · [Audit des entrées](#213-pièces-contrôlées-le-4-décembre-2026) |
+
+**Est-ce de l’optimisation de portefeuille ?** Le terme précis est **dimensionnement d’une seule exposition par cible de volatilité**. Le modèle apprend à prévoir le risque. Une formule transforme ensuite ce risque en poids. Le devoir ne recherche ni le meilleur panier d’actions ni les poids d’un portefeuille moyenne–variance. Le [§21.2](#212-allocation-contrôle-et-optimisation) montre à quel moment une espérance de rendement et des covariances deviendraient nécessaires.
 
 ## 1. La question financière exacte
 
@@ -8,7 +20,7 @@ Version de remise auditée le 4 décembre 2026. Le [§18](#18-suivre-une-prévis
 
 Trois questions se succèdent. La persistance des fluctuations justifie-t-elle une référence EWMA ou une dynamique GARCH ? Des variables historiques et une régression améliorent-elles cette référence ? Une information issue des options, le VIX, ajoute-t-elle quelque chose au même modèle historique ? Le contraste principal annoncé avant les scores répond à cette dernière question : comparer deux Ridge hybrides qui ne diffèrent que par la présence du VIX.
 
-Prévoir une forte amplitude ne prévoit pas une baisse. Une hausse de 3 % et une baisse de 3 % ont toutes deux une amplitude importante. Une erreur de prévision du risque n’est pas une perte monétaire de trading. Le projet mesure des prévisions ; il ne possède ni règle d’investissement évaluée, ni coûts de transaction, ni rendement net.
+Une hausse de 3 % et une baisse de 3 % ont la même amplitude et des conséquences opposées pour une position longue. Le modèle estime l’ampleur des mouvements. Cette estimation donne ensuite une taille d’exposition dans le test de budget SPX. Une erreur de taille se mesure en points de risque. Pour mesurer une perte monétaire, il faudrait valoriser la position négociable et ses flux selon le protocole SPY–cash.
 
 Le S&P 500 est ici un **indice de prix**. Il décrit le niveau d’un panier d’actions, sans réinvestissement des dividendes dans la série utilisée. SPY, un ETF négociable qui cherche à répliquer cet indice, est un autre objet. Les remplacer l’un par l’autre changerait les données, les ajustements et certaines conventions économiques.
 
@@ -1023,25 +1035,13 @@ En **consultation**, les cellules lisent l’évaluation archivée et reproduise
 
 ### 18.6 Transformer une prévision de risque en hypothèse économique
 
-Le même Y20 reste inchangé lorsqu’on remplace chaque rendement futur par son opposé. Par exemple, une hausse de 2 % et une baisse de 2 % ont le même carré, mais leurs effets sur une position longue sont opposés. Une prévision de variance décrit la taille des mouvements possibles. Pour estimer un gain net ou un alpha, il faut une règle de position, un prix exécutable et une référence économique.
+À la fin du test de prévision, chaque date possède une estimation du risque et, après vingt séances, une valeur réalisée permettant de calculer la QLIKE. La même estimation sert à répondre à une deuxième question, celle de la taille. Si une exposition à 100 % paraît trop risquée pour un budget de 10 %, quelle fraction choisir ? Deux prévisions différentes peuvent donner des poids différents, même si les deux positions restent longues. En cas de hausse, le poids plus élevé amplifie la hausse. En cas de baisse, il amplifie aussi la baisse. La décision porte sur **combien exposer**.
 
-Le rôle de la variance vient d’une décision de taille. Dans un exemple théorique à une période, soit $w$ la fraction du capital exposée, $\mu$ le rendement excédentaire conditionnel attendu, $\sigma^2$ sa variance conditionnelle et $\gamma>0$ le poids accordé au risque. En supposant une poche sans risque pour le reste du capital, l’objectif quadratique est
-
-$$
-\begin{aligned}
-J(w) &=w\mu-\frac{\gamma}{2}w^2\sigma^2,\\[4pt]
-J'(w)&=\mu-\gamma w\sigma^2,\\[4pt]
-w^\star &=\frac{\mu}{\gamma\sigma^2}.
-\end{aligned}
-$$
-
-Le maximum intérieur est valide avec $\sigma^2>0$ car $J''(w)=-\gamma\sigma^2<0$. Cette équation motive le dimensionnement lorsque la direction et le rendement attendu sont donnés. Elle fait apparaître l’information que le devoir ne prédit pas, $\mu$. Dans notre cas, Y20 s’exprime en variance quotidienne moyenne. Une application à un rendement cumulé doit aussi préciser sa convention d’horizon et les dépendances entre rendements. On ne peut pas identifier une variance de portefeuille nette à partir du seul score QLIKE.
-
-Moreira et Muir (§I, équation 1) réduisent l’exposition à des facteurs lorsque la variance réalisée du mois passé est élevée et documentent des gains pour leur construction. Cederburg et ses coauteurs confrontent ces portefeuilles à des alternatives non ajustées sur 103 stratégies. Leurs comparaisons hors échantillon et réalisables en temps réel ne confirment pas une amélioration systématique. Pour notre devoir, une question économique défendable serait de comparer deux **règles de taille identiques sauf pour la prévision de risque**, avec les mêmes plafonds, les mêmes dates d’exécution et les mêmes frais. On vérifierait le risque réalisé et la performance nette face au VIX recalibré et à une exposition fixe. Cette piste demande des prix négociables et une chronologie vérifiable. Aucun gain net ni alpha ne provient des scores actuels. [Moreira et Muir](https://amoreira2.github.io/alan-moreira.github.io/VolPortfolios_published.pdf) · [Cederburg et al.](https://doi.org/10.1016/j.jfineco.2020.04.015)
+Le test exécuté au [§22](#22-contrôle-empirique-du-budget-de-risque-sur-spx) applique cette règle aux mouvements historiques du SPX et constate l’erreur à la cible. La prévision utilisée le 3 janvier 2022 est la même dans les deux exercices. La fenêtre observée pour le budget commence deux séances plus tard. Le [§20](#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) ajoute les étapes nécessaires à une évaluation des rendements nets. L’objectif moyenne–variance et la raison pour laquelle il ne produit pas les poids du devoir sont expliqués au [§21.2](#212-allocation-contrôle-et-optimisation).
 
 ### 18.7 Vérification du cahier et limites de la reproduction
 
-Les 23 cellules ont été exécutées dans Jupyter en consultation, avec l’attestation de dates présente puis absente. La consultation conserve 12 graphiques d’archives et d’exemples algébriques. Le chemin de recalcul a aussi été exécuté de bout en bout avec trois CSV techniques temporaires construits hors dépôt. Les fonctions de lecture, de transformation, de test statistique, de sélection, de calibration GARCH, d’ajustement des modèles ML et de score ont réellement fonctionné. Seuls les lecteurs des preuves historiques ont reçu une attestation technique dédiée à cette fixture. Aucun résultat de la fixture ne figure dans le notebook partagé. Le téléchargement institutionnel et le recalcul sur la capture de marché originale restent conditionnés par l’autorisation. Les 77 tests du dépôt contrôlent notamment le refus d’acquérir sous une configuration modifiée et le refus de calculer les pertes si Y20, EWMA ou les maturités divergent du panel courant. Les sept blocs d’équations de la section 18 ont été composés hors ligne et inspectés.
+Avant l’ajout de l’application portefeuille, les 23 cellules de cette version du carnet avaient été exécutées en consultation, avec puis sans l’attestation de dates. Le chemin de recalcul avait aussi été exécuté de bout en bout avec trois CSV techniques temporaires construits hors dépôt. Les fonctions de lecture, de transformation, de test statistique, de sélection, de calibration GARCH, d’ajustement des modèles ML et de score avaient réellement fonctionné. Seuls les lecteurs des preuves historiques avaient reçu une attestation dédiée à ce cas de test. Ses résultats restent hors du notebook partagé. Le [§23](#23-audit-de-la-version-de-remise) donne le bilan du carnet actuel, avec ses 25 cellules et 14 graphiques, et les conditions de recalcul sur les données de marché.
 
 ## 19. Audit final et prochaine décision de recherche
 
@@ -1200,9 +1200,11 @@ Une moyenne positive signifie que le Ridge enrichi perd moins en moyenne. L’in
 
 ### 21.2 Allocation, contrôle et optimisation
 
-Nous avons choisi une règle de **dimensionnement du risque** avec deux poches, SPY et cash USD. Supposons le cash de variance conditionnelle négligeable sur l’intervalle, et supposons que la prévision annualisée SPX soit un proxy de celle de SPY. La variance du portefeuille devient alors approximativement le carré du poids SPY multiplié par la variance de SPY. Sur les poids longs, la volatilité correspond au poids multiplié par la volatilité prévue. Si le risque prévu est de 20 % et que la cible est de 10 %, le poids est de 50 %. S’il est de 8 %, le plafond donne 100 % SPY et la volatilité prévue du portefeuille reste à 8 %. La cible n’est donc pas un plancher et le poids peut dériver entre deux ouvertures.
+**Entraîner le modèle.** Lorsqu’on ajuste Ridge, l’optimisation porte sur les coefficients qui lient les variables à la cible d’apprentissage. Elle produit une prévision de risque. Elle ne choisit aucun titre ni poids d’investissement. [Calcul de la régression](#64-ridge-hybride-et-ridge-directe)
 
-Une optimisation moyenne–variance est une autre question. Dans le cas simplifié où $\mu_e$ représente le rendement excédentaire attendu annualisé de SPY, $\sigma_A^2$ sa variance annualisée et $\gamma>0$ l’aversion au risque, maximiser l’utilité d’un poids libre revient à écrire
+**Fixer le poids.** Le test SPX applique une règle de taille. Si une exposition entière présente une volatilité prévue de 20 %, une demi-exposition en présente 10 % dans le modèle à poids constant. On peut formuler la règle comme le choix de la plus grande exposition autorisée sous un plafond de risque prévu. Sa solution se calcule directement par division et plafonnement. Le code n’a besoin d’aucun solveur à cette étape. Pour transposer ce calcul à SPY–cash, le protocole prend SPX comme proxy de la volatilité de SPY et la volatilité conditionnelle du cash comme négligeable à cet horizon. En portefeuille autofinancé, le poids peut ensuite dériver entre deux ouvertures.
+
+**Optimiser rendement et risque.** Dans le cas simplifié où $\mu_e$ représente le rendement excédentaire attendu annualisé de SPY, $\sigma_A^2$ sa variance annualisée et $\gamma>0$ l’aversion au risque, la maximisation d’une utilité moyenne–variance choisit un poids en tenant compte du rendement attendu.
 
 $$
 \begin{aligned}
@@ -1212,7 +1214,7 @@ w_{\mathrm{MV}}&=\frac{\mu_e}{\gamma\sigma_A^2}.
 \end{aligned}
 $$
 
-Pour $\sigma_A^2>0$, la dérivée seconde est négative. Avec la contrainte $0\le w\le1$, on projette cette solution sur l’intervalle. Le projet estime la variance et ne dispose pas d’une prévision de $\mu_e$. Il retient donc la règle de risque du §20.3 et emploie l’équivalent certain **pour évaluer** les décisions après coûts, sans choisir le poids ou les modèles en maximisant ce score sur ces dates. Aucune matrice de covariance multi-actifs ni couverture de change n’intervient. Harvey et ses coauteurs étudient le dimensionnement par l’inverse de la volatilité. Cederburg et ses coauteurs montrent que des résultats favorables en régression rétrospective n’impliquent pas une domination des allocations réalisables en temps réel. [Harvey et al., pp. 16–17](https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf) · [Cederburg et al., §§4–6](https://www.lehigh.edu/~xuy219/research/COWY.pdf)
+Pour une variance positive, la dérivée seconde est négative. Avec des poids admissibles de 0 à 100 %, on ramène la solution à cet intervalle. Le terme de rendement attendu manque dans notre modèle, ce qui empêche d’utiliser cette formule pour constituer les poids. Minimiser seulement la variance avec un cash supposé sans risque donnerait tout en cash. La règle retenue répond à un autre mandat, conserver une exposition longue aussi grande que le budget de risque prévu le permet. Pour sélectionner plusieurs titres, il faudrait également mesurer comment leurs rendements bougent ensemble, à l’aide d’une matrice de covariance. L’équivalent certain du protocole SPY–cash serait un **critère d’évaluation ex post** des règles déjà fixées. [Harvey et al., pp. 16–17](https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf) · [Cederburg et al., §§4–6](https://www.lehigh.edu/~xuy219/research/COWY.pdf)
 
 L’ouverture dans une série quotidienne est un **prix de référence**. Un ordre réel dépend de l’enchère, de la taille et de la liquidité. Le coût de 5 pb est un scénario, et les scénarios 0 et 10 pb testent cette hypothèse. La cotation de SPY, la valeur liquidative et le rendement de clôture sont trois données différentes. Pour un portefeuille en euros, il faudrait également valoriser le change ou définir sa couverture. [NYSE Arca, Core Open Auction](https://www.nyse.com/trade/trading-information) · [State Street, cotation et distributions de SPY](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy) · [Frazzini, Israel et Moskowitz, §II.B](https://pages.stern.nyu.edu/~afrazzin/pdf/Trading%20Cost%20of%20Asset%20Pricing%20Anomalies%20-%20Frazzini%2C%20Israel%20and%20Moskowitz.pdf)
 
@@ -1272,17 +1274,50 @@ Les contrôles ont vérifié les coupures, les cibles mûres, l’alignement par
 
 Le laboratoire QPM a montré qu'une meilleure gestion des contraintes pouvait réduire les dépassements de limites tout en augmentant les frais et en diminuant le capital final. Nous mesurons ici un résultat intermédiaire qui a un sens propre pour le gérant. **Avec une cible de 10 %, quelle prévision rapproche davantage le risque observé du budget ?** Ce lot repose sur les sorties historiques de nos modèles et les variances Y20 déjà calculées. Il lit ces agrégats locaux et leurs clés. Il ne consulte aucun cours source, ne réentraîne aucun modèle et ne publie aucune valeur par séance. Le SPX est un indice de prix. L'exposition calculée représente le risque d'une poche indicielle à poids constant. [Harvey et al., dimensionnement par la volatilité](https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf) · [Cederburg et al., §§4–6](https://www.lehigh.edu/~xuy219/research/COWY.pdf)
 
-Le test reprend les **61 décisions** et les paramètres de la [configuration d'allocation](configs/portfolio.json). À la clôture $t$, la prévision $\hat Y_t$ donne un poids $w_t$. On attend deux séances. La période mesurée commence à la **clôture** $t+2$ et s'achève à la clôture $t+22$. La variance observée $Y_{20,t+2}$ provient de la grille quotidienne déjà archivée. Elle résume les carrés des vingt rendements débutant à $t+3$. Le choix des clôtures est imposé par la disponibilité de Y20. Ces fenêtres sont disjointes. Un trou ou une maturité non conforme interdit la publication. Le protocole SPY du §20, qui entre à une **ouverture** avec un ETF et un cash rémunéré, conserve son propre calendrier.
+Le test reprend les **61 dates de prévision** et applique à chaque modèle les mêmes paramètres de la configuration d’allocation. L’exemple ci-dessous reprend la première décision réelle. Les jours sont des séances de marché. [Configuration](configs/portfolio.json) · [Calendrier attesté des prévisions](results/cles_historiques.json)
+
+| Moment | Date pour la première décision | Fonction dans le calcul |
+|---|---|---|
+| Fin des labels admis à l’apprentissage annuel | **31 décembre 2021** au plus tard | Une ligne de train ne peut être retenue que si ses vingt rendements futurs sont déjà observés avant la première séance de 2022. |
+| Information et décision, clôture de la séance d’origine | **3 janvier 2022** | Le modèle lit ses variables connues à cette date, dont le VIX de la séance précédente pour les variantes qui l’utilisent. Sa prévision fixe le poids pour le bloc décalé. |
+| Fenêtre de la **prévision** Y20 | Du rendement du **4 janvier** à celui du **1ᵉʳ février 2022** | Après le 1ᵉʳ février, le Y20 de l’origine devient observable. Il sert à la QLIKE. |
+| Fenêtre du **test de budget** | De la clôture du **5 janvier** à celle du **3 février 2022** | Le premier rendement mesuré est celui du 6 janvier. Les vingt carrés de cette fenêtre proviennent de la ligne du 5 janvier, sur la grille quotidienne. Le poids reste celui décidé le 3 janvier. |
+
+Ce décalage évite de donner au test une entrée à la clôture utilisée pour former le signal. Le code attend bien deux séances complètes dans le calendrier des bornes. Il n’atteste aucun prix d’exécution. Les blocs de risque sont disjoints et une date ou une maturité manquante bloque le calcul. Le futur protocole économique SPY utilise des **ouvertures** pour valoriser les transactions.
+
+**Pourquoi diviser la cible par la volatilité prévue ?** Appelons $\widehat Y_t$ la prévision de moyenne quotidienne de carrés et $\widehat\sigma_t$ son équivalent annuel en décimal. Multiplier chaque rendement par un poids constant $w$ multiplie son carré par $w^2$. Après la moyenne, l’annualisation et la racine, le risque prévu de l’exposition devient $w\widehat\sigma_t$. Pour viser 10 % avec une poche longue sans levier, on résout directement
 
 $$
 \begin{aligned}
-w_t &= \min\!\left(1,\frac{0{,}10}{\sqrt{252\,\hat{Y}_t}}\right),\\[4pt]
+\widehat\sigma_t &= \sqrt{252\,\widehat Y_t},\\[4pt]
+w_t\widehat\sigma_t &\le 0{,}10,
+\qquad 0\le w_t\le1,\\[4pt]
+w_t &= \min\!\left(1,\frac{0{,}10}{\widehat\sigma_t}\right).
+\end{aligned}
+$$
+
+Le plafond est utile si le modèle prévoit moins de 10 %. Avec 8 % prévus, la division propose 125 % d’exposition. Le code plafonne à 100 % et le risque prévu de l’exposition reste à 8 %. Le budget sert de cible et le plafond exclut le levier.
+
+**Comment juger ce poids ?** On attend la fin du bloc. On utilise le Y20 réalisé à partir de la clôture décalée, noté $Y_{20,t+2}$. La racine annualisée, multipliée par le poids, donne le risque de l’exposition. Le facteur 100 exprime le résultat sur une échelle en points de pourcentage.
+
+$$
+\begin{aligned}
 A_{t,+2} &= 100\,w_t\sqrt{252\,Y_{20,t+2}},\\[4pt]
 e_t &= \left| A_{t,+2} - 10 \right|.
 \end{aligned}
 $$
 
-$A_{t,+2}$ est l'amplitude annualisée observée de l'exposition linéaire en points de pourcentage. Le facteur $w_t$ multiplie chaque mouvement pendant le bloc. Il suppose un poids constant dans la mesure du risque. Une position SPY autofinancée dériverait et son risque pourrait être différent. L'erreur $e_t$ compte l'écart de part et d'autre de la cible. Une sous-exposition utilise moins de budget et un dépassement le franchit. Pour les distinguer, nous présentons aussi la fréquence et l'ampleur moyenne des dépassements, l'écart signé, l'exposition moyenne et la fréquence du plafond. Une exposition de 100 % à l'indice sert de repère de niveau.
+**Calcul à la main avec des pourcentages illustratifs.** Sur un même bloc où l’indice affiche 15 % de risque observé, voici ce que donneraient deux tailles. Ces valeurs servent à lire les unités et ne proviennent d’aucune ligne de marché.
+
+| Étape | Prévision A | Prévision B |
+|---|---:|---:|
+| Volatilité annualisée prévue | 20 % | 12,5 % |
+| Poids décidé à l’origine en divisant 10 % par la prévision | 50 % | 80 % |
+| Risque constaté du bloc en multipliant 15 % par ce poids | 7,5 % | 12 % |
+| Distance à la cible de 10 % | 2,5 points | 2 points |
+| Dépassement du budget | Aucun | 2 points |
+
+Dans cet exemple, B obtient la plus petite erreur absolue et dépasse le budget. A respecte le budget au sens du plafond observé et reste plus loin de la cible. C’est pourquoi le code compte aussi les dépassements, leur ampleur moyenne, l’écart signé, l’exposition moyenne et la fréquence du plafond. Une exposition constante de 100 % à l’indice sert de repère.
 
 Le contraste principal soustrait l'erreur absolue du **Ridge direct avec VIX** à celle du **VIX recalibré**, date par date. Un écart positif favorise le Ridge. Le bootstrap circulaire apparié reprend les conventions historiques de trois origines par bloc, 4 000 tirages et la graine 20261201. Il donne un intervalle descriptif à 95 %. L'interprétation exige un gain moyen positif, un intervalle au-dessus de zéro et un signe conservé quand on retire une année. Les comparaisons entre Ridge hybrides avec et sans VIX et entre le Ridge direct et EWMA sont secondaires. Leurs moyennes n'autorisent aucune sélection de modèle. GARCH et RV20 restent des repères simples. Les mêmes données ont déjà servi à la recherche. Une éventuelle amélioration reste exploratoire.
 
@@ -1301,7 +1336,15 @@ Les signaux vont du 3 janvier 2022 au 15 octobre 2026. La première mesure débu
 | Ridge direct avec VIX | 2,646 | 8,953 | 14 | 58,58 % |
 | Indice à 100 %, repère sans cible | 6,084 | 17,179 | 51 | 100,00 % |
 
-Le **gain principal** du Ridge direct face au VIX recalibré vaut **+0,013234 point** d'erreur moyenne, avec un intervalle de **[−0,140104 ; +0,165344] point**. On compte 33 améliorations et 28 dégradations. Les deux méthodes dépassent la cible chacune 14 fois. L'écart moyen au-dessus du seuil, en comptant zéro pour les autres blocs, vaut 0,578 point pour le Ridge et 0,567 pour le VIX recalibré. Un gestionnaire particulièrement sensible au dépassement ne tirerait pas ici la même lecture que celle du classement moyen.
+Le **gain principal** est la différence entre les erreurs moyennes du VIX recalibré et du Ridge direct. Les valeurs archivées donnent
+
+$$
+\underbrace{2{,}658885568}_{\text{VIX recalibré}}
+-\underbrace{2{,}645651494}_{\text{Ridge direct}}
+\simeq 0{,}013234\ \text{point de volatilité}.
+$$
+
+Cette réduction d’erreur est faible, avec un intervalle descriptif de **[−0,140104 à +0,165344] point**. Sur les mêmes 61 blocs, la distance à la cible diminue 33 fois et augmente 28 fois. Les deux méthodes dépassent chacune la cible 14 fois. L’écart moyen au-dessus du seuil, en comptant zéro pour les autres blocs, vaut 0,578 point pour le Ridge et 0,567 pour le VIX recalibré. Le classement en erreur absolue et le classement en ampleur des dépassements peuvent donc différer. Le gain mesure une distance en points de volatilité et ne se convertit pas en rendement gagné.
 
 | Année de décision | Effectif | Gain dans l'année, points | Gain en retirant l'année, points |
 |---|---:|---:|---:|
@@ -1317,13 +1360,20 @@ Retirer 2025 inverse l'écart moyen. Le critère principal ne justifie donc pas 
 
 ### 22.3 Reproduction et contrôle indépendant
 
+| Fonction | Ce qu’elle lit et produit |
+|---|---|
+| `portfolio_schedule`, dans [portfolio.py](src/course_research/portfolio.py) | Raccorde chaque origine et sa maturité au calendrier de marché. Décale les bornes de deux séances, sans raccourcir les fenêtres si une date manque. |
+| `target_weights`, dans le même fichier | Calcule la racine annualisée de chaque prévision et la fraction exposée, bornée entre 0 et 100 %. Elle ne lit aucun résultat futur pour attribuer les poids. |
+| `compare_risk_budget`, dans [risk_budget.py](src/course_research/risk_budget.py) | Prend les poids à la date du signal et les variances réalisées aux bornes décalées. Calcule les erreurs, les dépassements et les différences appariées. |
+| `portfolio_comparison`, dans [portfolio.py](src/course_research/portfolio.py) | Moteur séparé du protocole SPY–cash. Valorise les deux poches, calcule les coûts et compare leur performance nette lorsque les entrées de marché sont admissibles. |
+
 Le protocole et le code ont été committés avant observation des résultats (`7b2d828`). Le lanceur vérifie l'empreinte du fichier interne `predictions_local.csv` et les clés de la grille attestée. `risk_budget.py` réemploie le calendrier et la même fonction de poids que le moteur d'allocation. Le lecteur public du notebook utilise uniquement le JSON agrégé. Une seconde lecture locale, via `csv.DictReader` et des calculs scalaires, a vérifié indépendamment les bornes, les moyennes d'erreur, amplitudes quadratiques, expositions, dépassements et écarts par année. Tolérance absolue de $10^{-12}$ pour les agrégats issus des mêmes opérations, zéro tolérance sur les dates et décomptes. Les nouveaux tests couvrent un calcul manuel avec plafond, un trou et une mauvaise maturité dans la grille décalée, et un fichier d'origine altéré.
 
 ```bash
 python run.py --budget-spx /chemin/local/predictions_local.csv
 ```
 
-Le fichier daté reste local. La commande et l'option `ARCHIVE_PREVISIONS_BUDGET` du notebook exécutent le même service et ont rendu le même objet de résultats, agrégats et empreintes compris. Elles exigent la sortie exacte du calcul historique et ne relisent pas les captures FRED/Cboe. Pour la remise sans ce fichier, le notebook s'exécute en consultation avec les agrégats et les graphiques intégrés. Les 85 tests passent en copie propre. [Pipeline](run.py) · [Calcul du budget](src/course_research/risk_budget.py) · [Tests](tests/test_risk_budget.py)
+Le fichier daté reste local. La commande et l’option `ARCHIVE_PREVISIONS_BUDGET` du notebook exécutent le même service et ont rendu les mêmes agrégats et empreintes. Elles exigent la sortie exacte du calcul historique et ne relisent pas les captures FRED/Cboe. Pour la remise sans ce fichier, le notebook s’exécute en consultation avec les agrégats et les graphiques intégrés. [Pipeline](run.py) · [Calcul du budget](src/course_research/risk_budget.py) · [Tests](tests/test_risk_budget.py)
 
 ## 23. Audit de la version de remise
 

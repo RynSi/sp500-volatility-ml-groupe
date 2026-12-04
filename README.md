@@ -6,7 +6,7 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 
 - [Ouvrir le notebook](projet.ipynb) pour suivre les données, une ligne datée, les modèles et les graphiques intégrés.
 - [Voir les dix diapositives](presentation/SP500_volatilite_ML.pdf) et préparer [l’oral à quatre](presentation/ORAL_ET_QUESTIONS.md).
-- [Refaire une prévision à la main](COURS_PROJET.md#18-suivre-une-prévision-du-fichier-à-la-perte), puis lire le [contrôle du budget de risque](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx).
+- [Comprendre ce qu’on a testé et ce que signifie le poids d’exposition](COURS_PROJET.md#0-quavons-nous-testé-), puis [refaire une prévision à la main](COURS_PROJET.md#18-suivre-une-prévision-du-fichier-à-la-perte).
 
 ## Résultat à défendre
 
