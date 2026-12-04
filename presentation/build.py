@@ -417,8 +417,8 @@ def main():
         d.text(50, top, heading, 16, width=220, color=AQUA, bold=True)
         d.text(285, top - 4, body, 19, width=603, color=white)
         d.line(50, top + 69, 906, color=MUTED)
-    d.text(50, 444, "Portefeuille SPY, BND et GLD : les 36 séances manquantes ont été retrouvées. "
-           "Le backtest attend la confirmation des droits d’usage.", 13, width=850, color=AQUA)
+    d.text(50, 444, "Portefeuille SPY, BND et GLD : moteur vérifié sur des cas techniques. "
+           "Évaluation de marché en attente des données autorisées.", 13, width=850, color=AQUA)
     d.end("Sources et méthodes dans le cours du groupe. Références principales Corsi, Bollerslev, Patton et Cboe.", dark=True)
     d.save()
     print(OUT)

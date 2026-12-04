@@ -38,3 +38,26 @@ python run.py --portefeuille data/licencie/portfolio.json
 ```
 
 Le parcours fait le même calcul dans le notebook via `MANIFESTE_PORTEFEUILLE`. Il reste inactif en consultation. Le 4 décembre 2026, les 36 ouvertures absentes du SPY local ont été vérifiées en mémoire chez Tiingo. Le cash USD a été apparié via le SOFR Index et le SOFR sur les dates de valeur, avec la convention ACT/360 pour les jours entre fixings. Les sources et le contrôle de l’arrondi sont détaillés dans le [cours §21.3](../COURS_PROJET.md#213-pièces-contrôlées-le-4-décembre-2026). Le manifeste financier complet reste absent faute de preuve sur le périmètre de la licence. Une fois les droits confirmés, reconstruire le flux SPY sur le calendrier complet en réconciliant les ajustements et distributions.
+
+## 4. Portefeuille actions, obligations et or
+
+Préparer **trois exports CSV bruts** de SPY, BND et GLD, avec les 1 476 séances XNYS du 31 décembre 2020 au 16 novembre 2026 inclus. Les colonnes nécessaires sont `date`, `open`, `close`, `divCash` et `splitFactor`. Les prix sont en USD, le dividende par part est rattaché à la date ex-dividende et le facteur vaut 1 les jours sans split. Les colonnes déjà ajustées sont ignorées. Le module interprète `date` comme une clé de séance. Il aligne lui-même prix et distributions dans la base de parts de fin de capture, contrôle les trois calendriers et conserve la précision Vanguard du 1ᵉʳ septembre 2026 pour BND. Aucune construction manuelle de rendements n'est nécessaire. [Conventions Tiingo EOD](https://www.tiingo.com/documentation/end-of-day) · [Registre Vanguard BND](https://investor.vanguard.com/irr/funds/profile/BND.json)
+
+Le manifeste JSON local se compose des champs suivants.
+
+| Champ | Valeur ou rôle |
+|---|---|
+| `scope` | `spx_forecasts_spy_bnd_gld_educational_portfolio` |
+| `price_contract` | `USD_raw_EOD_open_close_divCash_splitFactor` |
+| `config_sha256` | Empreinte de [multi_asset.json](../configs/multi_asset.json) |
+| `forecasts` | `path`, `sha256` et `source` du fichier privé de prévisions historiques attesté |
+| `prices` | Un objet par symbole `SPY`, `BND`, `GLD`, contenant `path`, `sha256` et `source` de son export brut |
+| `rights` | Références documentées pour `forecasts`, `market_data` et `derived_aggregates` |
+
+Les chemins relatifs sont résolus depuis le dossier du manifeste. À partir de ces fichiers, le programme reconstruit les rendements, les covariances, les poids et la richesse après frais. Le fichier privé de prévisions SPX est le même que pour le budget SPX. Les sorties financières par date et les droits restent locaux.
+
+```bash
+python run.py --multi-actifs data/licencie/multi_asset.json
+```
+
+Le notebook utilise le même service. En première cellule, renseigner `MANIFESTE_MULTI_ACTIFS`, puis exécuter toutes les cellules. Avec les droits requis, `AFFICHER_VALEURS_LOCALES` montre les deux matrices et les poids de la première décision, ses frais et son rendement net. Avec un chemin vide, le notebook déroule directement l'expérience SPX et ses résultats d'archives. [Lecture d'une date et preuve des entrées](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or)

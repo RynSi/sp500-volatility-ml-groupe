@@ -22,7 +22,7 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 | H13 et H4 corrigé | Calculés sur les 37 origines de développement de 2019 à 2021. | [Extensions de développement](COURS_PROJET.md#11-extension-h13--le-passé-améliore-t-il-un-modèle-déjà-ancré-sur-vix-) |
 | Budget de risque SPX | Exécuté sur 61 blocs communs avec les prévisions archivées. | [Méthode et contrôles](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
 | Portefeuille négociable SPY–cash | Code et comptabilité testés. Pas de score de marché. Couverture SPY et proxy SOFR contrôlés. Le droit d’utiliser les données pour la comparaison reste à établir. | [Audit des entrées](COURS_PROJET.md#21-clôture-de-la-remise) |
-| Portefeuille SPY–BND–GLD | 15 actifs audités sur les dates. Le complément des trois fonds a été rapproché en mémoire. Le backtest attend les droits d’usage. | [Raccordement et première décision](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
+| Portefeuille SPY–BND–GLD | Un même moteur en Python et dans le notebook, testé de bout en bout sur des entrées techniques. Le raccordement des 36 séances a été vérifié en mémoire. Le score de marché reste à produire sur des entrées autorisées. | [Raccordement et première décision](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
 | A20, courbe du VIX et apprentissage direct sous QLIKE | Protocoles ou noyaux techniques. Aucun nouveau résultat sur le marché. | [Amplitudes](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) · [Courbe](results/protocole.json) · [Objectif QLIKE](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) |
 
 ## Exécuter le parcours d’archives
@@ -45,6 +45,7 @@ Dans VS Code, ouvrir le dossier avec l’extension Jupyter, sélectionner le noy
 
 - **Prévisions SPX.** Il faut les trois fichiers d’origine et leur reçu d’usage. Renseigner `AUTORISATION` et `DONNEES` dans le notebook. `AFFICHER_VALEURS_LOCALES` ouvre l’affichage détaillé quand les droits le permettent. L’environnement Conda/OpenBLAS est celui de la reproduction historique attestée. [Données et commandes](data/README.md) · [Environnement historique](COURS_PROJET.md#13-actif-données-permissions-et-reproduction)
 - **Budget de risque.** Renseigner `ARCHIVE_PREVISIONS_BUDGET` avec la sortie locale attestée ou lancer `python run.py --budget-spx /chemin/local/predictions_local.csv`. Le code utilise les prévisions et les variances déjà calculées. [Reproduction du budget](COURS_PROJET.md#223-reproduction-et-contrôle-indépendant)
+- **Portefeuille multi-actifs.** Renseigner `MANIFESTE_MULTI_ACTIFS` ou lancer `python run.py --multi-actifs data/licencie/multi_asset.json`. Le service lit les trois exports bruts autorisés et les prévisions attestées, puis calcule les poids et le résultat après frais. [Entrées et commande](data/README.md#4-portefeuille-actions-obligations-et-or)
 - **Extensions.** `--amplitudes`, `--courbe` et `--portefeuille` ont leurs propres contrats d’entrée. [Conditions de reprise](CONTINUATION.md)
 
 ## Travailler à quatre et préparer la remise

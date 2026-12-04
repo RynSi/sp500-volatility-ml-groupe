@@ -299,6 +299,25 @@ def risk_budget_study(path):
     return risk_budget_from_archive(path, history, archived_keys(history), config)
 
 
+def multi_asset_study(manifest, *, show_first=False):
+    """Run the same multi-asset pipeline from a terminal or the course notebook."""
+    from course_research import multi_asset, multi_asset_input
+
+    configuration = (ROOT / "configs/multi_asset.json").read_bytes()
+    history = archived()
+    forecasts, prices, sessions, proofs = multi_asset_input.load_multi_asset_inputs(
+        manifest, configuration, history, archived_keys(history),
+    )
+    with threadpool_limits(limits=1):
+        result = multi_asset.compare_allocations(
+            forecasts, prices, sessions, json.loads(configuration), show_first=show_first,
+        )
+    return {
+        "mode": "PORTEFEUILLE_EXPLORATOIRE_SPY_BND_GLD", "proofs": proofs,
+        "comparison": result,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
@@ -306,6 +325,7 @@ def main():
     modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
     modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
     modes.add_argument("--portefeuille", type=Path, help="Manifeste local et autorisé pour le lot SPY-cash.")
+    modes.add_argument("--multi-actifs", type=Path, help="Manifeste local et autorisé pour SPY, BND et GLD.")
     modes.add_argument("--budget-spx", type=Path, help="Prévisions historiques internes et preuve de calendrier.")
     parser.add_argument("--donnees", type=Path, help="Dossier local des trois fichiers d’origine.")
     parser.add_argument("--autorisation", type=Path, help="Reçu d’usage correspondant au mode demandé.")
@@ -332,6 +352,13 @@ def main():
             result = portfolio_study(args.portefeuille)
         except (ValueError, FileNotFoundError) as error:
             parser.exit(2, f"Comparaison économique interrompue. {error}\n")
+    elif args.multi_actifs:
+        if args.autorisation or args.donnees:
+            parser.error("--multi-actifs lit les autorisations et les sources dans son manifeste")
+        try:
+            result = multi_asset_study(args.multi_actifs)
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Comparaison multi-actifs interrompue. {error}\n")
     elif args.budget_spx:
         if args.autorisation or args.donnees:
             parser.error("--budget-spx attend seulement l’archive des prévisions historiques")

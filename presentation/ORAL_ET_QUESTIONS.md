@@ -53,7 +53,7 @@ Dix diapositives et **9 min 20 s** de parole, suivies de **3 à 5 minutes** de q
 
 **Quel est le lien avec un portefeuille ?** Une prévision d’amplitude annualisée fixe le poids SPY via une cible de 10 %, avec un plafond de 100 %. Le cash USD complète l’allocation. L’exécution simulée est décalée de deux séances, et chaque changement de position paie un coût proportionnel. La preuve de code porte sur ces flux et le calendrier. Une meilleure QLIKE peut ne jamais changer un poids plafonné, produire plus de rotation ou réduire l’exposition avant un rebond. Le résultat financier reste indéterminé. [Protocole économique](../COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash)
 
-**A-t-on optimisé plusieurs actifs ?** Le prolongement SPY–BND–GLD compare deux allocations à variance minimale sous les mêmes contraintes. Seule la prévision du risque de SPY change. Les 36 séances manquantes des trois fonds ont été retrouvées. La comparaison de marché attend la confirmation des droits d’usage. À l’oral, le résultat exécuté sur 61 blocs est le dimensionnement du risque de SPX. [Raccordement multi-actifs](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or)
+**A-t-on optimisé plusieurs actifs ?** Le moteur SPY–BND–GLD a bien optimisé les poids et vérifié la comptabilité sur des cas techniques. Dans les deux règles, seule la prévision du risque de SPY change. Les 36 séances manquantes ont été retrouvées, et la comparaison de marché attend les fichiers privés autorisés. Le résultat de marché exécuté sur 61 blocs dans le devoir reste le dimensionnement du risque de SPX. [Méthode multi-actifs](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or)
 
 ## Sources pour vérifier les chiffres
 
