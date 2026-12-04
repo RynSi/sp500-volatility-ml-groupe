@@ -2,6 +2,8 @@
 
 Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 2026.
 
+**Version de remise du 4 décembre 2026.** Le devoir présente deux expériences de marché terminées. La première compare les prévisions de risque SPX. La seconde mesure le contrôle d'un budget de risque sur l'indice à partir de ces prévisions. Le notebook s'ouvre avec les résultats et les graphiques intégrés. Les extensions de portefeuille sont documentées pour une reproduction séparée avec leurs entrées autorisées.
+
 **La question du groupe.** Les prix passés indiquent déjà si les marchés sont agités. Le VIX apporte-t-il une meilleure prévision de l’ampleur des mouvements à venir ? Si oui, cette prévision aide-t-elle à fixer une exposition qui respecte un budget de risque ?
 
 - [Ouvrir le notebook](projet.ipynb) pour suivre les données, une ligne datée, les modèles et les graphiques intégrés.
@@ -48,6 +50,6 @@ Dans VS Code, ouvrir le dossier avec l’extension Jupyter, sélectionner le noy
 - **Portefeuille multi-actifs.** Renseigner `MANIFESTE_MULTI_ACTIFS` ou lancer `python run.py --multi-actifs data/licencie/multi_asset.json`. Le service lit les trois exports bruts autorisés et les prévisions attestées, puis calcule les poids et le résultat après frais. [Entrées et commande](data/README.md#4-portefeuille-actions-obligations-et-or)
 - **Extensions.** `--amplitudes`, `--courbe` et `--portefeuille` ont leurs propres contrats d’entrée. [Conditions de reprise](CONTINUATION.md)
 
-## Travailler à quatre et préparer la remise
+## Remettre le devoir
 
-L’échéance est le **6 décembre 2026**. Le PDF de cours, p. 17, accepte le notebook ou les scripts et encourage leur combinaison. Le notebook explique le raisonnement. Les scripts exécutent les calculs et permettent de les tester. Le groupe complète ses quatre noms et contributions et remet le lien de son [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `archive/cours-2026-12-01` conserve le lot initial. [Consignes de collaboration et remise](CONTRIBUTING.md)
+L’échéance est le **6 décembre 2026**. Le PDF de cours, p. 17, encourage la combinaison du notebook et des scripts. Le notebook déroule l'expérience et les scripts contiennent le moteur qu'il appelle. Le PDF de dix diapositives et l'oral de 9 min 20 s correspondent aux résultats du notebook. Le groupe complète ses quatre noms et contributions et remet le lien du [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `remise/cours-2026-12-06` identifie cette version dans le dépôt du groupe. `archive/cours-2026-12-01` conserve le lot initial. [Consignes de remise](CONTRIBUTING.md)
