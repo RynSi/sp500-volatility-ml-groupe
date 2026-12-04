@@ -13,7 +13,8 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
+from run import archived_keys, archived_risk_budget
 from course_research.evidence import stability
 from course_research.reporting import MODEL_LABELS, PAIRED_MODELS, subtraction_label
 RESULTS = ROOT / "results"
@@ -258,7 +259,10 @@ def main():
     dev = history["development"]
     calendar = json.loads(KEYS.read_text(encoding="utf-8"))["exemple_calendrier"]
     audit = history["input_audit"]
-    budget = json.loads(BUDGET.read_text(encoding="utf-8"))["risk_budget"]
+    budget_archive = archived_risk_budget(history, archived_keys(history))
+    if budget_archive is None:
+        raise ValueError("Le PDF nécessite la preuve du diagnostic de budget SPX.")
+    budget = budget_archive["risk_budget"]
     gain_budget = decimal(budget["primary"]["mean_gain_pp"], 3, signed=True)
     if budget["n"] != main["n_main"]:
         raise ValueError("Origines d’allocation incompatibles avec la grille historique.")
@@ -405,7 +409,7 @@ def main():
 
     d.start("Conclusion", "Les options complètent le risque estimé sur les prix", dark=True)
     for top, heading, body in (
-        (137, "Signal sur SPX", "Le VIX aide le Ridge hybride. GARCH améliore la QLIKE moyenne face à EWMA et perd sur davantage de dates."),
+        (137, "Résultat sur SPX", "Le VIX améliore le Ridge hybride. Face à EWMA, GARCH réduit la QLIKE moyenne et perd sur 32 dates sur 61."),
         (230, "Référence exigeante", "Le VIX recalibré reste proche du Ridge direct. L’intervalle de leur écart laisse les deux classements possibles."),
         (323, "Budget de risque SPX", f"Face au VIX recalibré, le gain moyen du Ridge direct vaut {gain_budget} point "
          "d’erreur sur 61 blocs. L’intervalle traverse zéro."),

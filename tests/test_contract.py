@@ -1,4 +1,6 @@
 """Small references and temporal leakage checks for the course project."""
+import sys
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -192,3 +194,15 @@ def test_cli_refuses_calendar_with_same_counts_before_first_fit(monkeypatch):
     monkeypatch.setattr(entry, "historical_selection", lambda *a: pytest.fail("Un ajustement a commencé"))
     with pytest.raises(ValueError, match="attestation historique"):
         entry.reproduction(permission="fixture")
+
+
+def test_cli_explains_missing_reproduction_permission(monkeypatch, capsys):
+    import run as entry
+
+    monkeypatch.setattr(sys, "argv", ["run.py", "--recalculer"])
+    with pytest.raises(SystemExit) as stopped:
+        entry.main()
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "Fournir le reçu institutionnel" in captured.err

@@ -166,6 +166,57 @@ def validate_dense_evidence(rows, history, key_receipt):
     return rows
 
 
+def validate_budget_evidence(archive, history, receipt, config_sha256, target_pp):
+    """Check that the public risk-budget result belongs to the attested comparison."""
+    from course_research.portfolio import FORECASTS, PRIMARY_BASE, PRIMARY_CHALLENGER
+
+    try:
+        proof, result = archive["proofs"], archive["risk_budget"]
+        principal, metrics = result["primary"], result["metrics"]
+        years = principal["by_year"]
+        sample = history["main"]
+        if (
+            archive["mode"] != "BUDGET_RISQUE_SPX_EXPLORATOIRE"
+            or proof["forecasts_sha256"] != receipt["source_sha256"]["predictions_local.csv"]
+            or proof["historical_config_sha256"] != receipt["configuration_sha256"]
+            or proof["portfolio_config_sha256"] != config_sha256
+            or result["target_pp"] != target_pp
+            or (result["n"], result["first_signal"], result["last_signal"])
+            != (sample["n_main"], sample["main_start"], sample["main_end"])
+        ):
+            raise ValueError("Le diagnostic de budget SPX ne correspond pas à l’archive attestée.")
+        if (
+            set(metrics) != {*FORECASTS, "index_100"}
+            or (principal["baseline"], principal["challenger"]) != (PRIMARY_BASE, PRIMARY_CHALLENGER)
+            or sum(row["n"] for row in years.values()) != result["n"]
+            or sum(principal[key] for key in ("favorable", "unfavorable", "ties")) != result["n"]
+        ):
+            raise ValueError("Variantes ou décomptes incompatibles dans le diagnostic de budget SPX.")
+        values = {"mae_pp", "rms_amplitude_pp", "mean_signed_error_pp", "mean_overshoot_pp", "weight_mean"}
+        counts = {"overshoots", "at_cap"}
+        if any(
+            set(row) != values | counts
+            or any(type(row[key]) not in (int, float) or not isfinite(row[key]) for key in values)
+            or any(type(row[key]) is not int or not 0 <= row[key] <= result["n"] for key in counts)
+            or not 0 <= row["weight_mean"] <= 1
+            for row in metrics.values()
+        ):
+            raise ValueError("Métriques ou poids invalides dans le diagnostic de budget SPX.")
+        low, high = principal["interval_descriptive_pp"]
+        gain = principal["mean_gain_pp"]
+        differences = (
+            metrics[PRIMARY_BASE]["mae_pp"] - metrics[PRIMARY_CHALLENGER]["mae_pp"],
+            fsum(row["gain_pp"] * row["n"] for row in years.values()) / result["n"],
+        )
+        if not (isfinite(low) and isfinite(high) and low <= high) or any(
+            not isclose(gain, difference, rel_tol=0, abs_tol=ABS_TOL) for difference in differences
+        ):
+            raise ValueError("Contraste principal incohérent dans le diagnostic de budget SPX.")
+    except (KeyError, TypeError) as error:
+        raise ValueError("Structure incomplète du diagnostic de budget SPX.") from error
+    return archive
+
+
 def check_reproduction(history, key_receipt, selection, summary, keys, paired):
     """Separate a completed evaluation from a documented match to the archive."""
     differences = aggregate_differences(

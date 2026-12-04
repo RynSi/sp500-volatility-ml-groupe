@@ -1,4 +1,5 @@
 """Verify the SPX budget mapping on hand-calculable values and shifted dates."""
+from copy import deepcopy
 import json
 from pathlib import Path
 
@@ -57,3 +58,22 @@ def test_forecast_fingerprint_is_checked_before_parsing(tmp_path):
     receipt = {"source_sha256": {source.name: "0" * 64}}
     with pytest.raises(ValueError, match="empreinte"):
         risk_budget_from_archive(source, {}, receipt, b"")
+
+
+def test_published_budget_has_matching_proofs_and_consistent_gain():
+    import run as entry
+    from course_research.evidence import validate_budget_evidence
+
+    history = entry.archived()
+    receipt = entry.archived_keys(history)
+    genuine = entry.archived_risk_budget(history, receipt)
+    assert genuine["risk_budget"]["n"] == 61
+    assert entry.archived_risk_budget(history, None) is None
+
+    corrupt = deepcopy(genuine)
+    corrupt["risk_budget"]["primary"]["mean_gain_pp"] += .001
+    config = ROOT / "configs/portfolio.json"
+    with pytest.raises(ValueError, match="Contraste principal"):
+        validate_budget_evidence(corrupt, history, receipt, entry.digest(config), 10)
+    with pytest.raises(ValueError, match="archive attestée"):
+        validate_budget_evidence(genuine, history, receipt, "0" * 64, 10)

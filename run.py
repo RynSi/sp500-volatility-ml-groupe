@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from course_research.evidence import (
     aggregate_differences, check_reproduction, explain_origin, fold_dates, historical_plan, key_proof,
-    validate_dense_evidence,
+    validate_budget_evidence, validate_dense_evidence,
 )
 from course_research.licensed_data import _download, _institution_url, load_licensed
 from course_research.reporting import PAIRED_MODELS
@@ -112,6 +112,16 @@ def archived_daily(history, key_receipt):
     if key_receipt is None or not path.is_file():
         return None
     return validate_dense_evidence(json.loads(path.read_text()), history, key_receipt)
+
+
+def archived_risk_budget(history, key_receipt):
+    """Read the public budget result only when its input evidence is available."""
+    path = ROOT / "results/budget_risque_spx.json"
+    if key_receipt is None or not path.is_file():
+        return None
+    config = ROOT / "configs/portfolio.json"
+    target_pp = 100 * json.loads(config.read_text())["primary"]["volatility_target"]
+    return validate_budget_evidence(json.loads(path.read_text()), history, key_receipt, digest(config), target_pp)
 
 
 def paired_diagnostics(main, cfg, summary):
@@ -335,15 +345,23 @@ def main():
         except (ValueError, FileNotFoundError) as error:
             parser.exit(2, f"Comparaison des amplitudes interrompue. {error}\n")
     elif args.recalculer:
-        result = reproduction(args.donnees, permission=args.autorisation, acquire=args.acquerir)
+        try:
+            result = reproduction(args.donnees, permission=args.autorisation, acquire=args.acquerir)
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Reproduction interrompue. {error}\n")
         result = {"mode": result["mode"], "verification": result["verification"],
                   "runtime": result["runtime"], "evaluation": result["evaluation"]["main_metrics"]}
     else:
         if args.autorisation:
             parser.error("--autorisation exige --recalculer ou --amplitudes")
         hist = archived()
+        try:
+            budget = archived_risk_budget(hist, archived_keys(hist))
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Lecture des résultats interrompue. {error}\n")
         result = {"mode": "RESULTATS_HISTORIQUES_ARCHIVES", "data": capture_status(args.donnees),
-                  "main_qlike": {k:m["QLIKE"] for k, m in hist["main"]["main_metrics"].items()}}
+                  "main_qlike": {k:m["QLIKE"] for k, m in hist["main"]["main_metrics"].items()},
+                  "budget_risque_spx": budget["risk_budget"] if budget else None}
     print(json.dumps(result, indent=2, ensure_ascii=False, default=str, allow_nan=False))
     if args.recalculer and result["verification"]["status"] != "REPRODUCTION_VERIFIEE":
         return 1
