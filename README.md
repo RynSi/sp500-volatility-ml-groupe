@@ -22,6 +22,7 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 | H13 et H4 corrigé | Calculés sur les 37 origines de développement de 2019 à 2021. | [Extensions de développement](COURS_PROJET.md#11-extension-h13--le-passé-améliore-t-il-un-modèle-déjà-ancré-sur-vix-) |
 | Budget de risque SPX | Exécuté sur 61 blocs communs avec les prévisions archivées. | [Méthode et contrôles](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
 | Portefeuille négociable SPY–cash | Code et comptabilité testés. Pas de score de marché. Couverture SPY et proxy SOFR contrôlés. Le droit d’utiliser les données pour la comparaison reste à établir. | [Audit des entrées](COURS_PROJET.md#21-clôture-de-la-remise) |
+| Portefeuille SPY–BND–GLD | 15 actifs audités sur les dates. Le complément des trois fonds a été rapproché en mémoire. Le backtest attend les droits d’usage. | [Raccordement et première décision](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
 | A20, courbe du VIX et apprentissage direct sous QLIKE | Protocoles ou noyaux techniques. Aucun nouveau résultat sur le marché. | [Amplitudes](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) · [Courbe](results/protocole.json) · [Objectif QLIKE](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) |
 
 ## Exécuter le parcours d’archives

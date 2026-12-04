@@ -53,11 +53,13 @@ Dix diapositives et **9 min 20 s** de parole, suivies de **3 à 5 minutes** de q
 
 **Quel est le lien avec un portefeuille ?** Une prévision d’amplitude annualisée fixe le poids SPY via une cible de 10 %, avec un plafond de 100 %. Le cash USD complète l’allocation. L’exécution simulée est décalée de deux séances, et chaque changement de position paie un coût proportionnel. La preuve de code porte sur ces flux et le calendrier. Une meilleure QLIKE peut ne jamais changer un poids plafonné, produire plus de rotation ou réduire l’exposition avant un rebond. Le résultat financier reste indéterminé. [Protocole économique](../COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash)
 
+**A-t-on optimisé plusieurs actifs ?** Le prolongement SPY–BND–GLD compare deux allocations à variance minimale sous les mêmes contraintes. Seule la prévision du risque de SPY change. Les 36 séances manquantes des trois fonds ont été retrouvées. La comparaison de marché attend la confirmation des droits d’usage. À l’oral, le résultat exécuté sur 61 blocs est le dimensionnement du risque de SPX. [Raccordement multi-actifs](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or)
+
 ## Sources pour vérifier les chiffres
 
 - Diapositives 2, 3 et 7 à 9. [Résultats agrégés du lot historique](../results/historique.json)
 - Diapositives 4 et 6. [Attestation de la première origine et des apprentissages annuels](../results/cles_historiques.json)
 - Diapositives 2 et 4. [FRED SP500](https://fred.stlouisfed.org/series/SP500) et [méthode Cboe](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Cboe_Volatility_Index.pdf)
 - Diapositives 5 et 7 à 9. [Patton, équation de QLIKE et limites liées aux proxys](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf)
-- Diapositive 10. [Contrôle du budget de risque sur 61 blocs SPX](../results/budget_risque_spx.json)
+- Diapositive 10. [Contrôle du budget de risque sur 61 blocs SPX](../results/budget_risque_spx.json) et [état du raccordement multi-actifs](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or).
 - Dérivations, contexte historique et protocole. [Cours du projet](../COURS_PROJET.md). Le [support en PDF](SP500_volatilite_ML.pdf) se génère avec `python presentation/build.py` à partir des deux archives de résultats et de calendrier.

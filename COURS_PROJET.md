@@ -1,6 +1,6 @@
 # Comprendre et défendre l’expérience de prévision du risque S&P 500
 
-Version de remise auditée le 4 décembre 2026. Pour découvrir le projet, lire d’abord le tableau ci-dessous, puis suivre [une date de prévision](#18-suivre-une-prévision-du-fichier-à-la-perte) et [la décision de taille sur la même date](#221-protocole-fixé-avant-lecture-des-résultats). Les [preuves de reproduction](#23-audit-de-la-version-de-remise) sont réunies en fin de cours.
+Version de remise auditée le 4 décembre 2026. Pour découvrir le projet, lire d’abord le tableau ci-dessous, puis suivre [une date de prévision](#18-suivre-une-prévision-du-fichier-à-la-perte) et [la décision de taille sur la même date](#221-protocole-fixé-avant-lecture-des-résultats). Les [preuves de reproduction](#23-audit-de-la-version-de-remise) et le [raccordement du portefeuille multi-actifs](#24-raccorder-un-portefeuille-actions-obligations-et-or) sont réunis en fin de cours.
 
 ## 0. Qu’avons-nous testé ?
 
@@ -11,6 +11,7 @@ Le projet part d’une question de prévision, puis pose une question de gestion
 | **1. Prévision du risque SPX** | Une estimation de la moyenne des carrés des vingt prochains rendements, appelée **Y20** | Sur chaque même date, on compare les prévisions au Y20 réalisé avec la perte QLIKE. Une perte plus faible indique une meilleure prévision selon ce critère. | **Exécuté.** Comparaison principale sur 61 dates espacées, puis contrôle de sensibilité sur 1 212 dates quotidiennes. L’ajout du VIX au même Ridge hybride améliore les deux moyennes. [Résultats](#10-résultats-du-lot-principal-sur-les-mêmes-61-origines) |
 | **2. Dimensionnement du risque sur SPX** | La prévision passe dans une règle commune qui fixe un **poids d’exposition** entre 0 % et 100 % | Après deux séances d’attente, on mesure sur vingt séances l’écart entre l’amplitude observée de l’exposition et le budget de 10 %. | **Exécuté.** 61 blocs sur les mouvements historiques de SPX. Le Ridge direct et le VIX recalibré donnent un contrôle du risque très proche. [Résultats](#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
 | **3. Performance nette d’un portefeuille SPY–cash** | La même règle fixerait combien investir dans l’ETF SPY et combien laisser en cash USD. | Un backtest de richesse utiliserait les ouvertures négociables, les distributions de l’ETF, la rémunération du cash et les frais. Le critère principal combinerait rendement net et risque. | **Protocole et moteur testés sur des cas techniques.** L’évaluation de marché reste à exécuter. Le flux SPY local ne couvre que 59 des 61 fenêtres complètes attendues et la preuve d’usage reste à établir. [Protocole](#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) · [Audit des entrées](#213-pièces-contrôlées-le-4-décembre-2026) |
+| **4. Portefeuille actions, obligations et or** | Une matrice de risque guide la répartition entre SPY, BND et GLD. Deux variantes de la matrice utilisent des estimations différentes pour le risque actions. | On vérifierait d’abord les poids, puis les rendements nets, les coûts, le risque et l’équivalent certain face aux mêmes références. | **Raccordement vérifié en mémoire.** Les trois compléments Tiingo existent. Le backtest attend les droits d’usage. [Contrôles et première date](#24-raccorder-un-portefeuille-actions-obligations-et-or) |
 
 **Est-ce de l’optimisation de portefeuille ?** Le terme précis est **dimensionnement d’une seule exposition par cible de volatilité**. Le modèle apprend à prévoir le risque. Une formule transforme ensuite ce risque en poids. Le devoir ne recherche ni le meilleur panier d’actions ni les poids d’un portefeuille moyenne–variance. Le [§21.2](#212-allocation-contrôle-et-optimisation) montre à quel moment une espérance de rendement et des covariances deviendraient nécessaires.
 
@@ -1387,3 +1388,52 @@ Le fichier daté reste local. La commande et l’option `ARCHIVE_PREVISIONS_BUDG
 | Études qui n'ont pas de résultat de marché | A20, courbe du VIX, apprentissage direct sous QLIKE et performance nette SPY–cash. Le code ou le protocole existent selon le lot. Aucun de ces travaux n'entre dans la conclusion empirique principale. [Statut des études](README.md#quavons-nous-effectivement-calculé-) |
 
 La remise repose sur deux résultats exécutés, la prévision appariée de la variance et le contrôle du budget de risque sur SPX. Le droit de reproduire l'expérience à partir de la capture d'origine et le droit d'évaluer puis de partager un portefeuille utilisant Tiingo sont deux conditions distinctes. Les chiffres conservés restent exploratoires sur un historique déjà examiné. Le groupe complète ses contributions et effectue la remise depuis le fork selon les [consignes](CONTRIBUTING.md).
+
+## 24. Raccorder un portefeuille actions, obligations et or
+
+### 24.1 Quels actifs ont été examinés ?
+
+Le 4 décembre 2026, nous avons contrôlé **15 séries** dans le catalogue historique du laboratoire. Pour chacune, l’empreinte des prix concorde, la clé de date est unique et les **mêmes 1 440 séances sur 1 476** sont présentes. La période utile débute le 31 décembre 2020, première clôture du préfixe de covariance, et se termine le 16 novembre 2026, date de liquidation. Les fichiers locaux se terminent tous le 25 septembre 2026. Ce classement repose sur les expositions et la couverture documentaire. Aucun rendement n’a servi à sélectionner les actifs.
+
+| Poches | Séries examinées | Rôle dans la décision |
+|---|---|---|
+| Actions américaines | **SPY**, VTI, QQQ, IWM | SPY permet de rattacher les prévisions SPX du cours à un fonds. VTI change l’univers actions, QQQ ajoute un biais Nasdaq et IWM isole les petites capitalisations. Les retenir ici demanderait de préciser le risque propre à une seconde poche actions. |
+| Actions internationales | EFA, VXUS, EEM | Piste d’élargissement géographique. Choisir **VXUS** comme candidat à étudier en premier dans un mandat mondial distinct. Il regroupe des actions hors États-Unis. Sa cotation en USD conserve un risque économique de change via les titres sous-jacents. [Vanguard, VXUS](https://investor.vanguard.com/investment-products/etfs/profile/vxus) |
+| Obligations | **BND**, SHY, TLT, LQD, HYG | BND fournit une poche diversifiée. SHY et TLT isolent surtout le choix de duration, LQD et HYG le choix de crédit. Un seul fonds suffit pour le premier contraste sur le risque actions. |
+| Actifs réels cotés et secteurs | **GLD**, XLRE, XLE | GLD donne une exposition à l’or. XLRE et XLE détiennent des actions de sociétés de leurs secteurs. Une poche immobilière ou énergétique introduirait donc un autre risque actions. [State Street, gamme sectorielle](https://www.ssga.com/us/en/institutional/capabilities/equities/sector-investing/sector-and-industry-etfs) |
+
+Le premier test conserve **SPY–BND–GLD** et le repère fixe **60/30/10**. Cette taille permet de changer uniquement la prévision SPX dans les deux règles et d’interpréter un changement de poids. Le choix du trio ne prétend pas désigner un portefeuille universel.
+
+### 24.2 Que manque-t-il pour obtenir le premier rendement net ?
+
+| Vérification du 4 décembre | Résultat |
+|---|---|
+| Calendrier des trois fonds | L’API EOD renvoie **36 dates sur 36 par fonds** du 28 septembre au 16 novembre, sans trou, doublon ni date hors calendrier. Les champs ouverture, clôture, split et distribution sont présents et numériquement admissibles sur ce complément. La réponse a été contrôlée en mémoire. |
+| Chevauchement du 1ᵉʳ au 25 septembre | **18 séances communes par fonds.** Ouvertures et clôtures concordantes à la tolérance absolue de 0,00000001 USD par part. Aucun split dans la fenêtre contrôlée du 1ᵉʳ septembre au 16 novembre. [Documentation Tiingo EOD](https://www.tiingo.com/documentation/end-of-day) |
+| Distribution BND du 1ᵉʳ septembre | Seul écart de distribution sur le chevauchement. Le registre public Vanguard concorde avec la capture locale à la précision contrôlée. L’EOD Tiingo renvoie le même montant arrondi à quatre décimales. Les deux distributions BND suivantes dans le complément, les **1ᵉʳ octobre** et **2 novembre**, concordent avec Vanguard. Le registre distinct Tiingo des distributions renvoie HTTP 403 avec l’accès testé. La réconciliation retient la précision de l’émetteur pour ce cas sans réécrire la capture historique. [Registre public Vanguard BND](https://investor.vanguard.com/irr/funds/profile/BND.json) · [Documentation distributions Tiingo](https://www.tiingo.com/documentation/corporate-actions/dividends) |
+| Usage des données et publication | Le compte répond sur l’API EOD. Cela vérifie l’accès aux champs. Les §§1.6–1.7 des conditions distinguent l’accès aux données, le backtest interne d’un modèle prédictif et le partage avec des tiers. Le projet reste sans justificatif couvrant l’usage des prévisions archivées et des données des trois fonds pour cette comparaison, puis le partage des agrégats. Aucun panel permanent n’a été assemblé. La voie institutionnelle CRSP/WRDS reste à confirmer auprès de l’établissement. [Tiingo, §§1.6–1.7](https://www.tiingo.com/tos/) · [Catalogue CRSP sur WRDS](https://wrds-www.wharton.upenn.edu/pages/about/data-vendors/center-for-research-in-security-prices-crsp/) |
+
+**Décision.** Les 61 blocs sont raccordables côté calendrier et le seul écart trouvé sur le chevauchement a une explication vérifiée. Le calcul du portefeuille attend la preuve couvrant la comparaison et son partage. Il n’existe donc encore ni trajectoire de richesse multi-actifs, ni score net, ni poids optimisés observés pour ce lot.
+
+### 24.3 Suivre la première décision du 3 janvier 2022
+
+| Étape | Date et opération prévue | Preuve disponible |
+|---|---|---|
+| Initialiser le risque commun | Les 252 rendements de 2021 commencent avec la clôture du 31 décembre 2020. La moyenne de leurs produits donne une matrice initiale. | Calendrier et clés. |
+| Choisir les poids après la clôture du **3 janvier** | Mettre à jour cette matrice avec le rendement du jour. Garder les mêmes corrélations et les mêmes volatilités BND et GLD dans les deux règles. Dans la poche SPY, prendre soit le risque issu du VIX recalibré, soit celui issu du Ridge direct avec VIX. | Prévisions SPX et origines attestées. Affectation au portefeuille définie par le protocole. |
+| Rééquilibrer à l’ouverture du **5 janvier** | Appliquer les trois poids cibles établis à l’origine et calculer les achats et ventes à partir des positions détenues. Le capital paie les frais de 5 points de base du notionnel échangé. | Dates d’exécution vérifiées. Les poids effectifs et les frais de cette date restent à calculer. |
+| Mesurer le premier bloc jusqu’à l’ouverture du **3 février** | Valoriser les parts sur vingt intervalles et rapprocher les distributions, la dérive des poids et les frais. Le bloc suivant démarre à la même ouverture. | Bornes vérifiées. Le rendement net du bloc reste à mesurer. |
+
+Soient $R_t$ la matrice de corrélation commune, $D_t$ la diagonale des volatilités prévues quotidiennes et $w$ le vecteur des trois poids. La matrice $\Sigma_t$ contient des variances et des covariances quotidiennes en rendement décimal au carré. Le portefeuille cherche les poids admissibles qui donnent la plus petite variance prévue.
+
+$$
+\begin{aligned}
+\Sigma_t &= D_t R_t D_t,\\[4pt]
+w_t^\star &= \underset{w\in\mathcal W}{\operatorname{arg\,min}}
+\; w^\top\Sigma_t w .
+\end{aligned}
+$$
+
+L’ensemble $\mathcal W$ impose que le capital soit entièrement investi, avec 30–70 % pour SPY, 20–60 % pour BND et 5–20 % pour GLD. Changer la volatilité SPY peut modifier ses deux covariances avec les autres poches, même si les corrélations restent identiques. Une borne active peut aussi maintenir les mêmes poids dans les deux variantes. Cette distinction motive le contrôle des poids avant la comparaison des résultats.
+
+La comptabilité à reprendre vient du backtest R-006. Il prélève les frais sur le capital, négocie à partir des poids détenus après leur dérive et rapproche la richesse finale des rendements de marché et des frais payés. Ses deux règles apprises aboutissaient aux mêmes décisions que l’EWMA. L’adaptation proposée ajoute une liquidation terminale et des rendements d’ouverture à ouverture pour les trois fonds. Le [protocole multi-actifs](CONTINUATION.md#extension-multi-actifs--prompt-de-continuation) fixe ces choix, la comparaison principale et l’incertitude avant tout score. [Rapprochement de R-006](#215-jusquoù-peut-on-aller-avec-le-spx-observé-)
