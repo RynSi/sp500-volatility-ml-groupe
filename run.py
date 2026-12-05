@@ -19,7 +19,7 @@ from course_research.evidence import (
 )
 from course_research.licensed_data import _download, _institution_url, load_licensed
 from course_research.reporting import PAIRED_MODELS
-from volatility_ml.data import H1, RAW, VIX, digest, load, make_panel
+from volatility_ml.data import H1, RAW, VIX, annual_folds, digest, load, make_panel
 from volatility_ml.models import qlike
 from volatility_ml.pipeline import circular_interval, predict_folds, select, summarize
 
@@ -53,7 +53,7 @@ def capture_status(directory=None):
     return {"status": "CAPTURE_ORIGINALE_INDISPONIBLE", "details": checked}
 
 
-def _permission(path, *, scope=SCOPE):
+def _permission(path, *, scope=SCOPE, fingerprints=None):
     if path is None:
         raise ValueError("Fournir le reçu institutionnel documentant le droit d'utiliser les trois séries.")
     permit = json.loads(Path(path).read_text())
@@ -61,8 +61,10 @@ def _permission(path, *, scope=SCOPE):
         raise ValueError(f"Le reçu doit couvrir {scope}.")
     if not isinstance(permit.get("permission_reference"), str) or not permit["permission_reference"].strip():
         raise ValueError("Le reçu doit identifier la référence de l'autorisation écrite.")
-    if permit.get("sha256") != archived()["provenance"]["frozen"]["raw"]:
-        raise ValueError("Le reçu ne correspond pas à la capture d'origine.")
+    if fingerprints is None:
+        fingerprints = archived()["provenance"]["frozen"]["raw"]
+    if permit.get("sha256") != fingerprints:
+        raise ValueError("Le reçu ne correspond pas aux empreintes de la capture attendue.")
     return permit
 
 
@@ -327,7 +329,7 @@ def multi_asset_study(manifest, *, show_first=False):
     }
 
 
-def reproduction_paths(directory):
+def reproduction_paths(directory, *, require_economic=True):
     """Resolve the private, relocatable input layout shared by the notebook and CLI."""
     root = Path(directory).expanduser()
     paths = {
@@ -337,10 +339,16 @@ def reproduction_paths(directory):
         "spy_cash": root / "spy_cash_20261205/manifest.json",
         "multi_asset": root / "multi_asset_20261205/manifest.json",
     }
-    files = [paths["raw"] / name for name in RAW] + [path for key, path in paths.items() if key != "raw"]
+    files = [paths["raw"] / name for name in RAW] + [paths["permission"]]
+    economic = ("forecasts", "spy_cash", "multi_asset")
+    if require_economic:
+        files.extend(paths[name] for name in economic)
     missing = [path.relative_to(root).as_posix() for path in files if not path.is_file()]
     if missing:
         raise FileNotFoundError("Dossier de reproduction incomplet. Fichiers absents : " + ", ".join(missing))
+    for name in economic:
+        if not paths[name].is_file():
+            paths[name] = None
     return paths
 
 
@@ -369,6 +377,51 @@ def complete_reproduction(directory):
         "risk_budget": risk_budget_study(paths["forecasts"]),
         "spy_cash": portfolio_study(paths["spy_cash"]),
         "multi_asset": multi_asset_study(paths["multi_asset"]),
+    }
+
+
+def window_study_new_capture(directory, permission):
+    """Run the window comparison on one independently documented capture."""
+    from course_research import model_studies as study
+
+    raw = Path(directory).expanduser()
+    plan_path = ROOT / "results/protocole.json"
+    cfg_path = ROOT / "configs/experiment.json"
+    plan = json.loads(plan_path.read_text())["model_studies"]
+    cfg = json.loads(cfg_path.read_text())
+    fingerprints = {name: digest(raw / name) for name in RAW}
+    permit = _permission(permission, scope=plan["permission_scope"], fingerprints=fingerprints)
+    if not isinstance(permit.get("source"), str) or not permit["source"].strip():
+        raise ValueError("Identifier le fournisseur et le champ SPX de la nouvelle capture dans source.")
+    prices, audit = load(raw, cfg["end"])
+    if audit["vix_missing"]:
+        raise ValueError("La nouvelle capture doit fournir un VIX pour chaque séance du panel.")
+    panel = make_panel(prices, cfg)
+    folds = list(annual_folds(panel, cfg["test_start"], cfg["end"], cfg["horizon"], spacing=1))
+    principal = [
+        origin
+        for _, _, _, main in annual_folds(panel, cfg["test_start"], cfg["end"], cfg["horizon"])
+        for origin in main.index
+    ]
+    if not folds:
+        raise ValueError("Aucune origine d’évaluation disponible dans la nouvelle capture.")
+    predictions = pd.concat([
+        frame[["y", "label_end", "ewma"]].assign(stress=frame.ewma.gt(train.ewma.quantile(.75)))
+        for _, _, train, frame in folds
+    ])
+    predictions["main"] = predictions.index.isin(principal)
+    keys = key_proof(predictions)
+    with threadpool_limits(limits=1):
+        result = study.compare_training_windows(panel, folds, predictions, cfg, plan)
+    return {
+        "mode": "ETUDE_FENETRES_NOUVELLE_CAPTURE",
+        "source": permit["source"],
+        "capture": audit,
+        "config_sha256": digest(cfg_path),
+        "protocole_sha256": digest(plan_path),
+        "code_etude_sha256": digest(Path(study.__file__)),
+        "grilles": keys,
+        "resultats": result,
     }
 
 
@@ -404,12 +457,20 @@ def model_study(name, directory, permission):
             result = study.compare_training_windows(panel, folds, forecasts, cfg, plan)
         elif name == "xgboost":
             result = study.compare_xgboost(panel, folds, forecasts, cfg, plan)
+        elif name == "har-xgboost":
+            result = {"har": study.compare_har(panel, folds, forecasts, cfg, plan)}
+            result["xgboost"] = study.compare_xgboost(
+                panel, folds, forecasts, cfg, plan,
+                har_predictions=forecasts[["har_prix", "har_vix"]].copy(),
+            )
         elif name == "garch":
             result = study.compare_garch_anchors(panel, folds, forecasts, cfg, plan, alpha)
         elif name == "har":
             result = study.compare_har(panel, folds, forecasts, cfg, plan)
         elif name == "qlike":
             result = study.compare_qlike(folds, forecasts, cfg, alpha)
+        elif name == "direct":
+            result = study.compare_direct_vix(folds, forecasts, cfg, alpha)
         else:
             raise ValueError("Comparaison inconnue.")
     return {"mode": "ETUDE_MODELES_EXPLORATOIRE", "comparaison": name,
@@ -426,7 +487,8 @@ def main():
     modes.add_argument("--courbe", type=Path, help="Manifeste SPX et cinq maturités sous autorisation.")
     modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
     modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
-    modes.add_argument("--etude-modeles", choices=("fenetres", "xgboost", "garch", "har", "qlike"),
+    modes.add_argument("--etude-modeles",
+                       choices=("fenetres", "direct", "har", "garch", "qlike", "xgboost", "har-xgboost"),
                        help="Comparaison exploratoire sur des captures dont l’usage est attesté.")
     modes.add_argument("--portefeuille", type=Path, help="Manifeste local et autorisé pour le lot SPY-cash.")
     modes.add_argument("--multi-actifs", type=Path, help="Manifeste local et autorisé pour SPY, BND et GLD.")
@@ -434,7 +496,11 @@ def main():
     parser.add_argument("--donnees", type=Path, help="Dossier des trois captures ou dossier de reproduction pour --etude-modeles.")
     parser.add_argument("--autorisation", type=Path, help="Reçu d’usage correspondant au mode demandé.")
     parser.add_argument("--acquerir", action="store_true", help="Acquérir les fichiers institutionnels autorisés.")
+    parser.add_argument("--nouvelle-capture", action="store_true",
+                        help="Étudier les fenêtres sur une autre capture identifiée par son propre reçu.")
     args = parser.parse_args()
+    if args.nouvelle_capture and (args.etude_modeles != "fenetres" or args.donnees is None):
+        parser.error("--nouvelle-capture exige --etude-modeles fenetres --donnees DOSSIER")
     if args.courbe:
         if args.autorisation or args.donnees:
             parser.error("--courbe lit l’autorisation et les données dans son manifeste")
@@ -479,7 +545,10 @@ def main():
             parser.exit(2, f"Contrôle du budget de risque interrompu. {error}\n")
     elif args.etude_modeles:
         try:
-            result = model_study(args.etude_modeles, args.donnees, args.autorisation)
+            if args.nouvelle_capture:
+                result = window_study_new_capture(args.donnees, args.autorisation)
+            else:
+                result = model_study(args.etude_modeles, args.donnees, args.autorisation)
         except (ValueError, FileNotFoundError, ImportError, RuntimeError) as error:
             parser.exit(2, f"Étude de modèles interrompue. {error}\n")
     elif args.amplitudes:

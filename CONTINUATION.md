@@ -1,22 +1,25 @@
 # Archives de recherche et études complémentaires
 
-La version de remise est identifiée par le tag `remise/finale-2026-12-05`. Les preuves historiques sont consultables depuis le notebook et le cours. L’audit du 5 décembre complète la lecture et tient l’expérimentation supplémentaire à part. [Matrice et décisions](COURS_PROJET.md#26-audit-scientifique-du-5-décembre-2026)
+Le tag `remise/finale-2026-12-05` identifie la remise historique. La version consolidée reprend les mêmes résultats de marché et ajoute des contrôles de causalité et de reproduction. [Registre de clôture](results/etudes_finales.json) · [Contrôles finaux](COURS_PROJET.md#27-contrôles-finaux-et-portée-de-la-remise)
 
 | Sujet | État vérifié |
 |---|---|
 | Prévisions et budget SPX | Prévisions sur 61 origines principales et 1 212 quotidiennes. Contrôle du budget de risque sur 61 blocs. |
 | SPY–cash | **Backtest local terminé.** Les 36 ouvertures manquantes ont été raccordées et le calendrier entier a été valorisé au moyen des facteurs SPY et SOFR. |
 | SPY–BND–GLD | **Backtest local terminé.** Les trois captures comportent chacune 1 476 clés. Les deux règles optimisées et le repère fixe sont évalués sur les mêmes 61 blocs. |
-| XGBoost avec VIX à réglage fixe et Ridge à changement de pente | **Exploration locale antérieure.** Résultats écartés de la remise. L’ablation XGBoost avec et sans VIX est une comparaison distincte. |
-| Fenêtres, ablation XGBoost, HAR journalier, Ridge–GARCH et Ridge QLIKE | Raccordés au lanceur et contrôlés sur exemples techniques. Exécution de marché en attente d’un droit applicable aux nouveaux ajustements sur les captures SPX/VIX. |
+| XGBoost avec VIX à réglage fixe et Ridge à changement de pente | **Dix fits de marché terminés**, cinq par variante, sur les mêmes 61 origines principales et 1 212 quotidiennes. Deux variantes exploratoires conservées hors remise. Preuves locales dans le dossier du projet sous `output/exploration-modeles-spx-20261205`. |
+| Fenêtres croissante, 3, 5 ou 10 ans | **Purge corrigée, zéro fit de marché.** La validation comporte 12 origines mûres en 2023. L’évaluation conserve 35 dates principales et 711 quotidiennes. |
+| Ridge direct avec et sans VIX, XGBoost avec et sans VIX, HAR 1/5/22, Ridge–GARCH, Ridge sous QLIKE | **Implémentés et contrôlés techniquement, zéro fit de marché dans la finalisation.** Une capture utilisable pour les nouveaux fits reste nécessaire. Le noyau GARCH historique a déjà tourné. Le raccordement préquentiel a été contrôlé avec une doublure de calibration. |
 | A20 et courbe implicite | Noyaux techniques et protocoles conservés. Une évaluation exige le périmètre de données prévu pour chaque étude. |
 | ARFIMA, nouveaux réseaux, courbe supplémentaire | Pistes examinées dans la littérature. Aucun lot lancé dans cet audit. |
 
 ## Ordre et conditions de décision
 
-Le devoir répond d’abord à une seule question de prévision sur Y20. Le VIX recalibré reste le témoin économique exigeant. HAR fournit le premier contrôle supplémentaire utile pour discuter le niveau de la référence économétrique. Le cours définit chaque comparaison sur les mêmes dates, ses limites et sa commande. [Choix et exécution](COURS_PROJET.md#264-comparaisons-prêtes-à-lancer-sous-autorisation)
+La demande active sur l’historique porte sur sa **valeur prédictive**. La comparaison minimale garde un Ridge direct et le VIX recalibré avec le même calendrier, la même cible et les mêmes entrées. Le cours décrit les protocoles, en distinguant les expériences de marché des préparations. [Méthode](COURS_PROJET.md#264-comparaisons-prêtes-à-lancer-sous-autorisation)
 
-La capture FRED disponible ne permet aucune fenêtre d’apprentissage complète de dix ans aux coupures du devoir. À partir de 2023, comparer trois ans, cinq ans et croissante sur un même support devient possible sur le plan calendaire. Toute nouvelle source exige un rapprochement des dates, du type d’indice et des niveaux sur le chevauchement. [Admissibilité et sources](COURS_PROJET.md#262-ce-que-la-capture-permet-de-tester)
+Les deux `SP500.csv` retrouvés ont le même SHA256 et couvrent du 1er décembre 2016 au 30 novembre 2026. Le fichier du VIX Cboe remonte au 2 janvier 1990. Une fenêtre de dix ans dès janvier 2022 demande une clôture d’amorçage au **6 octobre 2011**. Dès janvier 2023, elle demande le 4 octobre 2012. La capture actuelle permet cinq ans complets à partir de janvier 2023. La cible du 29 décembre 2023 finit le 30 janvier 2024 après la coupure du 2 janvier. La validation de l’étude complémentaire passe donc de 13 à 12 origines. [Admissibilité et sources](COURS_PROJET.md#262-ce-que-la-capture-permet-de-tester)
+
+Le mode `--nouvelle-capture` vérifie les empreintes propres d’une autre capture. Les appels contrôlés aux accès de marché existants ont donné un refus pour les indices chez Massive et un autre instrument pour le symbole SPX chez Tiingo. Une capture couvrant sans ambiguïté les nouveaux entraînements n’a pas été obtenue. La remise garde le contraste VIX historique et le budget de risque SPX. [Entrées et commandes](data/README.md)
 
 ## Extension multi-actifs — prompt de continuation
 

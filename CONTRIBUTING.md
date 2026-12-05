@@ -22,3 +22,19 @@ Créer une branche depuis `main` pour chaque changement et ouvrir une pull reque
 2. Identifier le commit relu par le groupe et le publier sur le [fork demandé par le professeur](https://github.com/RynSi/sp500-volatility-ml). Le commit de travail dans le dépôt du groupe sert de référence de relecture.
 3. Vérifier les droits pour la diffusion des résultats dérivés sur le fork public. Les fichiers fournisseur, reçus d’autorisation individuels, clés et résultats par date restent dans l’environnement local. En cas de doute sur la diffusion publique des résultats, obtenir une consigne du professeur sur l’accès privé avant d’exposer les fichiers.
 4. Depuis le fork, ouvrir le notebook et le PDF du commit retenu, puis transmettre manuellement le lien de la branche ou du commit au professeur. Le parcours d’archives est celui prévu pour la lecture de la remise. Le recalcul exact exige l’accès aux captures d’origine et la permission correspondante.
+
+### Transférer la remise dans le fork
+
+Vérifier le commit final affiché par le dépôt du groupe avant de transférer. Le fork contenait toujours le projet de départ lors de la vérification. Travailler dans un clone neuf du fork, puis importer les seuls chemins de remise depuis le commit vérifié du groupe. Remplacer `SHA_VERIFIE` par son identifiant complet.
+
+```bash
+git clone https://github.com/RynSi/sp500-volatility-ml.git spx-fork-remise
+cd spx-fork-remise
+git fetch https://github.com/RynSi/sp500-volatility-ml-groupe.git main
+git switch -c remise-spx
+git restore --source SHA_VERIFIE --staged --worktree -- README.md CONTRIBUTING.md COURS_PROJET.md AGENTS.md CONTINUATION.md projet.ipynb run.py environment.yml requirements.txt .gitignore .gitattributes configs data results src tests presentation
+git diff --cached --stat
+git diff --cached --check
+```
+
+Le groupe vérifie le contenu transféré et renseigne les noms et contributions réels. Il peut ensuite créer le commit et pousser sa branche avec `git push -u origin remise-spx`. Vérifier le notebook et le PDF sur le fork avant de transmettre le lien.

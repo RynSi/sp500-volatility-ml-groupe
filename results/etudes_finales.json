@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-05",
+  "archive": "remise/finale-2026-12-05",
+  "fenetres": {
+    "validation": 12,
+    "premiere_coupure_evaluation": "2024-01-02",
+    "origine_exclue": "2023-12-29",
+    "maturite_exclue": "2024-01-30",
+    "evaluation_principale": 35,
+    "evaluation_quotidienne": 711,
+    "source": "Clés vérifiées du CSV de prévisions historiques"
+  },
+  "experiences": [
+    {"nom": "Prévisions historiques SPX", "statut": "Archive attestée et contrôles indépendants", "fits_marche": 0, "preuve": "results/reproduction_remise.json", "decision": "Base de la remise. Le VIX améliore le Ridge hybride sur les dates examinées."},
+    {"nom": "Fenêtres 3, 5, 10 ans et croissante", "statut": "Purge corrigée. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "COURS_PROJET.md", "decision": "Aucun gain mesuré. Dix ans restent hors de la capture historique."},
+    {"nom": "Ridge direct sans VIX", "statut": "Contrôlé sur données techniques. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "L’ablation du Ridge direct reste ouverte."},
+    {"nom": "HAR avec et sans VIX", "statut": "Contrôlé sur données techniques. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "Compétitivité du benchmark sur ce marché encore inconnue."},
+    {"nom": "Ridge–GARCH avec et sans VIX", "statut": "Contraste implémenté et testé. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "Le résultat du GARCH historique ne tranche pas le choix d’ancre."},
+    {"nom": "Ridge sous QLIKE", "statut": "Contrôlé sur données techniques. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "L’effet du changement d’objectif reste à mesurer."},
+    {"nom": "XGBoost avec et sans VIX", "statut": "Contrôlé avec XGBoost 2.1.1 en technique. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "L’essai antérieur avec VIX seul ne répond pas à l’ablation."},
+    {"nom": "Budget SPX, SPY–cash et SPY–BND–GLD", "statut": "Trois calculs rejoués sur prévisions attestées, concordance avec le notebook archivé", "fits_marche": 0, "preuve": "results/reproduction_remise.json", "decision": "Budget SPX dans la présentation. Les deux backtests restent consultables localement."}
+  ]
+}

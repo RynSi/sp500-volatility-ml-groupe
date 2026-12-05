@@ -1,6 +1,6 @@
 # Comprendre et défendre l’expérience de prévision du risque S&P 500
 
-Parcours vérifié le 5 décembre 2026. Pour prendre en main le projet, partir du tableau ci-dessous. Approfondir ensuite les [variables et leurs unités](#2-variables-unités-et-cible-à-prévoir), [le calcul sur une date réelle](#18-suivre-une-prévision-du-fichier-à-la-perte), puis [les deux exercices de portefeuille](#25-résultats-des-deux-backtests-de-marché). La [preuve de reproduction](results/reproduction_remise.json) relie le notebook et le lanceur Python aux données et aux résultats.
+Parcours de remise. Suivre d’abord les [données et la cible](#2-variables-unités-et-cible-à-prévoir), les [modèles](#6-les-modèles-et-leurs-calculs), le [calcul d’une date réelle](#18-suivre-une-prévision-du-fichier-à-la-perte), puis les [résultats principaux](#10-résultats-du-lot-principal-sur-les-mêmes-61-origines). Le [budget de risque SPX](#22-contrôle-empirique-du-budget-de-risque-sur-spx) sert d’application à l’oral. Les études de marché locales et les comparaisons supplémentaires figurent dans les chapitres de fin. Les [contrôles finaux](#27-contrôles-finaux-et-portée-de-la-remise) distinguent les calculs, les archives et les questions empiriques ouvertes.
 
 ## 0. Qu’avons-nous testé ?
 
@@ -1549,7 +1549,7 @@ L’historique de la méthodologie VIX fondée sur les options SPX remonte à 19
 
 ![Admissibilité calendaire des fenêtres de trois, cinq et dix ans et de la fenêtre croissante](results/figures/fenetres_spx_admissibilite.png)
 
-Le graphique représente la couverture et le préfixe requis, sans score de prévision. On compte les années de calendrier à rebours depuis chaque coupure, puis on exige des labels mûrs. Si les droits sont établis, le protocole compare les trois fenêtres admissibles sur **13 origines de validation en 2023** et **35 origines principales d’évaluation en 2024–2026**, avec sensibilité quotidienne. Ces années sont déjà étudiées. Le Ridge direct et le VIX recalibré suffisent pour examiner, respectivement, des pentes et un seul facteur d’échelle. Le Ridge garde une pénalité constante sur la moyenne des erreurs, $100/1200$, en prenant 1 200 lignes comme référence au premier ajustement historique. Les coupures, les entrées et les états de risque courants sont communs. Une fenêtre plus longue peut réduire l’erreur d’estimation avec davantage de données et donner trop de poids à une ancienne dynamique. Ce test modifie simultanément la taille et la composition du train à fréquence annuelle constante. Il mesure leur compromis et ne les identifie pas séparément.
+Le graphique représente la couverture et le préfixe requis, sans score de prévision. On compte les années de calendrier à rebours depuis chaque coupure. La sélection des fenêtres retient **12 origines de validation mûres en 2023**, puis **35 origines principales et 711 quotidiennes d’évaluation sur 2024–2026**. L’origine du 29 décembre 2023 a une cible qui mûrit le 30 janvier 2024. Cette cible arrive après la première coupure du 2 janvier et a été exclue de la sélection. Ces années ont déjà été étudiées. Le Ridge direct et le VIX recalibré examinent respectivement des pentes et un facteur de niveau. Le Ridge garde une pénalité constante sur la moyenne des erreurs, $100/1200$, en prenant 1 200 lignes comme référence du premier ajustement historique. Davantage d’observations peut réduire l’erreur d’estimation et donner plus de poids à une ancienne dynamique. Le test modifie la taille et la composition du train à fréquence annuelle constante. [Contrôle de la purge](#27-contrôles-finaux-et-portée-de-la-remise)
 
 ### 26.3 La cible et l’inférence à défendre
 
@@ -1592,7 +1592,8 @@ Dix-neuf est le nombre maximal de retards avec recouvrement direct des cibles qu
 | Étude | Variable effectivement modifiée | Méthode d’estimation et coût |
 |---|---|---|
 | HAR 1/5/22 | Un benchmark direct avec trois moyennes historiques de carrés quotidiens. Le VIX retardé est l’unique ajout de la seconde variante. | OLS sur le log de Y20, plus retransformation du devoir. Pour un carré nul, appliquer aux seuls prédicteurs HAR un plancher de $10^{-12}$ en rendement au carré avant le log. Le plancher évite le log de zéro, sans supprimer une séance ni modifier la cible. Compter les rendements nuls dans les origines communes. Dix fits. [Corsi, pp. 189–193](https://statmath.wu.ac.at/~hauser/LVs/FinEtricsQF/References/Corsi2009JFinEtrics_LMmodelRealizedVola.pdf) |
-| Ablation XGBoost | Même H1, puis H1 plus VIX. Un seul estimateur et un seul jeu de réglages par comparaison. | XGBoost 2.1.1 en CPU, 120 arbres, pas de 0,05, L2 égale à 1. Comparer 3 et 7 feuilles, minimum de 30 unités de Hessienne sous erreur quadratique, sur la validation 2019–2021 sans VIX. Les autres paramètres sont figés. Seize fits XGBoost, dix OLS HAR au même passage pour fournir le témoin. |
+| Ablation XGBoost | Même H1, puis H1 plus VIX. Un seul estimateur et un seul jeu de réglages par comparaison. | XGBoost 2.1.1 en CPU, 120 arbres, pas de 0,05, L2 égale à 1. Comparer 3 et 7 feuilles sur la validation 2019–2021 sans VIX. Seize fits XGBoost au total. Le mode groupé réutilise HAR sur les clés exactes. |
+| Ablation Ridge direct | Même train et même log de Y20, une variante H1 et une variante H1 plus VIX. | Cinq ajustements prix seuls pour les cinq coupures historiques si le témoin direct avec VIX est réutilisable. Chaque variante estime son propre facteur de retransformation. |
 | Ridge–GARCH | Passer de l’EWMA à l’ancre GARCH moyenne sur vingt pas. Garder les variables, la pénalisation et la retransformation. | Quatre calibrations GARCH préquentielles 2018–2021 à l’aide du filtre existant, cinq blocs suivants repris de l’archive. Après un premier préfixe de 252 rendements, seules les ancres calculées avec le passé de leur propre origine sont admises. Vingt-cinq fits Ridge sur support commun, dont le témoin direct. |
 | Ridge sous QLIKE | Changer l’objectif d’ajustement des pentes pour le Ridge hybride avec VIX et ancre EWMA. | Standardisation et support identiques. La pénalité sur la moyenne vaut $100/n$ à chaque ajustement. Cinq fits, et contrôle du gradient existant. L’intercept est profilé analytiquement comme au §16.1. |
 | Longueur du train | Fenêtres croissante, trois ans et cinq ans pour le Ridge direct et le niveau du VIX recalibré. | Vingt-quatre ajustements scalaires ou linéaires sur 2023–2026. La sélection se fait sur 2023. L’évaluation rétrospective se fait ensuite sur 2024–2026. |
@@ -1627,3 +1628,47 @@ Le lanceur vérifie le reçu d’usage distinct et les empreintes des trois capt
 | Moreira et Muir (2017), §I.B, équations 1–2 et tableau IV | Rendements mensuels de facteurs. Poids basé sur l’inverse de la variance réalisée du mois passé. Analyse Sharpe, utilité et sensibilité aux coûts. | Justifie un test de taille à risque variable. Notre règle utilise l’inverse de la **volatilité prévue**, des bornes sans levier et SPY. C’est une adaptation du principe. [Article](https://doi.org/10.1111/jofi.12513) |
 | Harvey et al. (2018), méthodologie et performance | Plus de 60 actifs avec données journalières remontant, pour certains, à 1926. Exposition pilotée par une estimation de volatilité à mémoire passée, comparaison à une exposition fixe. Sharpe surtout aidé pour actions et crédit, extrêmes réduits plus largement. | Vérifier le budget de risque, les frais et la rotation, puis examiner le Sharpe. Leurs résultats d’univers, de levier et de rééquilibrage diffèrent du SPY–cash du cours. [Article](https://doi.org/10.3905/jpm.2018.45.1.014) · [Texte des auteurs](https://www.man.com/insights/the-impact-of-volatility-targeting) |
 | Cederburg et al. (2020), §§3–4, tableaux 1 et 5 | 103 stratégies, rendements excédentaires mensuels, comparaison des stratégies gérées et d’origine. Exemple de préfixe de 120 mois puis réestimation croissante en temps réel. | Les gains de Sharpe et d’équivalent certain ne sont pas systématiques en implémentation réelle. Expliquer les résultats défavorables de notre période unique et conserver le VIX recalibré comme témoin. [Article](https://doi.org/10.1016/j.jfineco.2020.04.015) |
+
+## 27. Contrôles finaux et portée de la remise
+
+### Mesurer l’objet prédit
+
+Sur une fenêtre de vingt rendements, notons $\bar r_t$ sa moyenne et $s_{20,t}^{\,2}$ sa variance centrée avec dénominateur 20. Développer chaque carré centré fait apparaître la relation suivante.
+
+$$
+\begin{aligned}
+s_{20,t}^{\,2}
+&= \frac{1}{20}\sum_{h=1}^{20}\bigl(r_{t+h}-\bar r_t\bigr)^2 \\
+&= Y_{20,t}-\bar r_t^{\,2},\\[4pt]
+Y_{20,t}
+&= \frac{19}{20}\,s_{19,t}^{\,2}+\bar r_t^{\,2}.
+\end{aligned}
+$$
+
+La dernière ligne utilise la variance $s_{19,t}^{\,2}$ à dénominateur 19. L’unité de ces quantités est le rendement décimal au carré par séance. Le développement local sur 1 200 origines mûres avant janvier 2022 a comparé les deux lectures annualisées. La différence est positive au dénominateur 20 et peut compter pendant une suite de mouvements de même sens. Les sorties agrégées de ce diagnostic local sont conservées dans le dossier du lot. La cible historique Y20 est inchangée. Ajuster le même Ridge quadratique sur le log de la racine annualisée de Y20 ferait une transformation affine de l’ajustement. Une comparaison supplémentaire demanderait de préciser l’objet estimé et la retransformation.
+
+### Lire les trois contrastes
+
+| Question | Ce que les preuves permettent de dire |
+|---|---|
+| Le VIX aide-t-il le même modèle ? | Le Ridge hybride gagne 0,015741 en QLIKE sur 61 origines, dont 37 favorables. L’intervalle descriptif par blocs va de 0,00319 à 0,02837. Le gain moyen quotidien a le même signe et le diagnostic HAC local à 19 retards comprend de justesse zéro. |
+| Le ML améliore-t-il le VIX recalibré ? | Le Ridge direct gagne 0,001398 en QLIKE sur 61 dates puis perd 0,004149 sur la grille quotidienne. Les résultats appariés et le comportement en stress justifient le VIX recalibré comme témoin. |
+| La prévision améliore-t-elle une décision ? | Le contrôle SPX compare des écarts au budget de 10 %. Le gain du Ridge vaut environ 0,013 point et son intervalle inclut zéro. Les deux backtests locaux ont été reproduits séparément et leurs sorties retrouvent celles du notebook archivé. Leurs conclusions restent exploratoires et leurs données d’exécution sont locales. |
+
+Le ratio de moyennes prévu sur réalisé dépend du support. Certains Ridge prévoient en moyenne environ 25 % de variance en plus sur la grille principale. Ce ratio n’est ni un écart de 25 points de volatilité ni une preuve de biais à toutes les origines. Les pertes de stress et la dispersion donnent des informations complémentaires, notamment pour la forêt et le boosting. [Agrégats appariés](results/historique.json) · [Grille quotidienne](results/grille_dense_historique.json) · [Budget de risque](results/budget_risque_spx.json)
+
+### Clôture de la finalisation
+
+La purge des fenêtres a été vérifiée indépendamment dans les clés du CSV attesté. En technique, le code refuse une maturité égale ou postérieure à la première coupure avant de sélectionner la fenêtre. La capture actuelle permet trois ans et cinq ans sur le support commun à partir de 2023. Les accès existants ont refusé les requêtes d’indices chez Massive. Le symbole SPX chez Tiingo correspond à Spenda Limited, tandis que SPY est identifiant de l’ETF et VIX est absent. Aucun export institutionnel de l’indice de prix étendu ni accord documenté pour de nouveaux fits sur les captures d’origine n’a été trouvé. Les six comparaisons de marché supplémentaires sont donc ouvertes avec zéro nouveau fit. La remise reprend les résultats historiques. [Clôture par expérience](results/etudes_finales.json) · [Inventaire et accès](data/README.md)
+
+Les contrôles indépendants ont reconstruit Y20 du 3 janvier 2022 à partir des vingt rendements qui suivent l’origine, confirmé la maturité au 1er février et retrouvé la QLIKE moyenne du Ridge avec VIX à partir de ses prévisions attestées. Le flux SPY–cash a été reconstruit à l’octet près. Les trois études économiques rejouées retrouvent les sorties du notebook de référence. L’identité de la reproduction complète de marché entre le CLI et l’ancien notebook repose sur le reçu d’origine. La suite actuelle contrôle le mode consultation, les appels de reproduction et leur séparation, et les études sur données techniques. [Preuve historique](results/reproduction_remise.json)
+
+| Élément | Fichier producteur ou preuve |
+|---|---|
+| Clôtures, cible, origines et coupures | [data.py](src/volatility_ml/data.py) et [clés attestées](results/cles_historiques.json) |
+| Modèles, ancrages et pertes | [models.py](src/volatility_ml/models.py), [garch.py](src/volatility_ml/garch.py) et [pipeline.py](src/volatility_ml/pipeline.py) |
+| Fenêtres, ablations, HAR, calibration et diagnostics | [model_studies.py](src/course_research/model_studies.py), [qlike_ridge.py](src/course_research/qlike_ridge.py), [development.py](src/course_research/development.py) et [preuves](src/course_research/evidence.py) |
+| Allocation, taux et exécution | [risk_budget.py](src/course_research/risk_budget.py), [portfolio.py](src/course_research/portfolio.py), [multi_asset.py](src/course_research/multi_asset.py) et [spy_cash_capture.py](src/course_research/spy_cash_capture.py) |
+| Restitution | [run.py](run.py), [notebook](projet.ipynb) et [build des slides](presentation/build.py) |
+
+Le protocole historique sous Apple Silicon est documenté avec OpenBLAS. Pour l’étude XGBoost, utiliser un environnement compatible avec XGBoost 2.1.1 et vérifier ce module séparément. XGBoost reste optionnel pour la consultation et la reproduction historique. [Environnement historique](environment.yml) · [Dépendances communes](requirements.txt)

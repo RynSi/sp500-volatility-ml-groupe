@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-05",
+  "statut": "REMISE_HISTORIQUE_CONSOLIDEE_ET_CONTROLEE",
+  "archive_historique": "remise/finale-2026-12-05",
+  "preuves": {
+    "causalite": {
+      "etude": "longueur du train",
+      "validation": 12,
+      "evaluation_principale": 35,
+      "evaluation_quotidienne": 711,
+      "garde": "Fin de cible strictement avant la coupure du 2 janvier 2024",
+      "controle": "Clés historiques indépendantes et tests sur les fins à la coupure ou après"
+    },
+    "controle_scientifique": {
+      "origine_y20": "2022-01-03",
+      "maturite_y20": "2022-02-01",
+      "qlike_ridge_hybride_vix": 0.21619881731328125,
+      "controle": "Calcul direct de la cible et de la QLIKE moyenne avec les prévisions attestées"
+    },
+    "consultation": {
+      "cli_copie_propre_sans_captures": true,
+      "cellules_jupyter_executees": 25,
+      "figures_integrees": 15,
+      "notebook_sha256": "59f87835937770a037bd9d5f41e0399feb3b4e3677b863964eb4ebf833a903e1"
+    },
+    "technique": {
+      "commande": "python -B -m pytest -o pythonpath=src -q",
+      "python": "3.11.16",
+      "blas": "OpenBLAS",
+      "xgboost_optionnel_teste": "2.1.1",
+      "passes": 104,
+      "echecs": 0,
+      "ignores": 0,
+      "contexte": "Copie propre, sans captures de marché dans l’arbre de tests"
+    },
+    "economie": {
+      "commande_budget": "python run.py --budget-spx FICHIER",
+      "commande_spy_cash": "python run.py --portefeuille MANIFESTE",
+      "commande_multi_actifs": "python run.py --multi-actifs MANIFESTE",
+      "concorde_sortie_notebook_archive": ["budget SPX", "SPY–cash", "SPY–BND–GLD"],
+      "flux_spy_cash_sha256": "319bdc9847a4c05d617d0231760b96775349749ffd110ff70f3efa7a363e5e56",
+      "decisions_par_backtest": 61,
+      "intervalles_nets_par_backtest": 1220,
+      "nouveaux_fits": 0
+    },
+    "presentation": {
+      "nombre_slides": 10,
+      "pdf_inspecte": true,
+      "pdf_sha256": "0ae5f361740e24a303b1a22c288d039f2b7151bc042527f73960a850ee3eb9f9",
+      "equations_nouvelles_composees_et_inspectees": true
+    },
+    "non_regression": {
+      "resultats_historiques_et_configurations_inchanges": true,
+      "recalcul_ml_sur_marche": "Parité de marché attestée sur l’ancienne remise. La version consolidée a été vérifiée sur les parcours archives, entrées et estimations techniques."
+    }
+  },
+  "limites": {
+    "nouveaux_fits": "Zéro. Aucune nouvelle capture SPX/VIX couvrant les nouveaux entraînements n'a été obtenue. Massive a renvoyé 403 pour l’indice et le VIX avec l’accès existant. Tiingo SPX correspond à Spenda Limited, Tiingo VIX a renvoyé 404.",
+    "entrees_marche": "Les captures SPX, VIX et ETF restent locales. Les deux réponses SOFR utilisées sont suivies dans Git.",
+    "remise": "Le groupe transfère le commit vérifié vers son fork et transmet manuellement le lien."
+  }
+}

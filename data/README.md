@@ -6,6 +6,27 @@ La [section 13 du cours](../COURS_PROJET.md#13-actif-données-permissions-et-rep
 - `data/licencie/` contient les permissions et fichiers institutionnels locaux si disponibles. Ce répertoire et `data/raw/` sont exclus de Git.
 - [L’archive agrégée](../results/historique.json) conserve les empreintes des trois sources et les résultats de cette capture.
 
+## Inventaire de la remise
+
+| Fichier | Source et convention | Couverture et accès |
+|---|---|---|
+| `SP500.csv` | S&P DJI via FRED, `SP500`, clôture de l’indice de prix en points, hors dividendes | 2 608 lignes de calendrier brut, du 1er décembre 2016 au 30 novembre 2026. Capture originale locale. |
+| `VIX_History.csv` | Cboe, `CLOSE`, VIX annualisé en points | 9 327 lignes, du 2 janvier 1990 au 30 novembre 2026. Capture originale locale. |
+| `VIXCLS_crosscheck.csv` | FRED, `VIXCLS`, contrôle de la clôture du VIX | 2 846 lignes de calendrier brut, du 4 janvier 2016 au 30 novembre 2026. Capture originale locale. |
+| `SPY.csv`, `BND.csv`, `GLD.csv` | Tiingo EOD en USD, distributions et splits traités par le moteur, précision BND rapprochée de Vanguard | 1 476 clés de séance par actif, du 31 décembre 2020 au 16 novembre 2026. Captures originales locales. |
+| `nyfed_sofr.json`, `nyfed_sofrai.json` | Fed de New York, voir les unités et l’avis d’attribution ci-dessous | 1 465 dates de valeur du 4 janvier 2021 au 16 novembre 2026. Captures incluses dans le dépôt. |
+| `predictions_local.csv`, `execution.csv` | Sorties locales générées par l’étude SPX et le raccordement SPY–cash | Les agrégats de prévision, les clés et le budget SPX sont suivis dans `results/`. Les fichiers datés restent dans la capture locale. |
+
+Les dates de marché suivent XNYS et l’heure de New York. Une date de séance n’atteste pas l’heure historique de réception. Le support apparié SPX/VIX du devoir compte 2 512 séances. Les empreintes SPX/VIX et les conventions de tolérance figurent dans la [preuve de reproduction](../results/reproduction_remise.json). Celles des fichiers économiques sont dans les manifestes locaux. Le contrôle final a revérifié les deux manifestes économiques et reproduit le flux d’exécution SPY–cash.
+
+| Donnée économique locale | SHA256 |
+|---|---|
+| SPY | `f3965be9bfdf484a1d9f06926b69e831406e7683cc4d5be217673096029d4ca9` |
+| BND | `9dfa0080c03d26162ae863b30a4c8865d8851fe77db2f22278ba3426d20d88c9` |
+| GLD | `c8c409d26d51c5ec425e849903171331a7e3462a311737b2cb632940d9d3fb45` |
+| Prévisions datées | `1a397e42a112acfcf0e8a1d7fe3f406a05ab91a568863abcd2fac1b9fe383f8d` |
+| Flux SPY–cash | `319bdc9847a4c05d617d0231760b96775349749ffd110ff70f3efa7a363e5e56` |
+
 ## Reproduire la remise en une fois
 
 Les données de marché restent dans un dossier local dont l’utilisation est couverte par les droits du lecteur. Les chemins des manifests sont relatifs. Ce dossier peut être déplacé sans modifier la configuration scientifique.
@@ -43,8 +64,11 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 Le notebook accepte le chemin de `reproduction/` dans `DOSSIER_REPRODUCTION`. Depuis la racine du projet, le terminal accepte le même chemin.
 
 ```bash
+python run.py --recalculer --donnees /chemin/vers/reproduction/raw --autorisation /chemin/vers/reproduction/autorisation.json
 python run.py --tout /chemin/vers/reproduction
 ```
+
+La première commande recalcule la prévision avec les trois captures seules et leur reçu. Les manifestes économiques peuvent être utilisés chacun avec sa commande ou être placés dans le même dossier pour le notebook. `--tout` est le contrôle complet.
 
 Le calcul reconstruit le flux SPY–cash à partir des ouvertures, distributions et deux réponses SOFR archivées. Il contrôle ses octets contre `execution.csv`. Il refait ensuite les variables, les diagnostics, la validation et les prévisions SPX. Le CSV recalculé doit retrouver l’empreinte attestée avant le calcul des portefeuilles. [Conventions SPY–cash](#entrées-du-lot-économique-spycash) · [Conventions des trois ETF](#4-portefeuille-actions-obligations-et-or) · [Preuve de reproduction](../results/reproduction_remise.json)
 
@@ -73,7 +97,13 @@ La reproduction exacte demande deux choses. Il faut une permission écrite couvr
 
 Le parcours `--amplitudes` utilise une capture locale et un reçu dont le champ `scope` vaut `spx_amplitude_shape_educational_ml`. La référence écrite indiquée doit couvrir cette nouvelle comparaison. Un reçu limité à la reproduction historique couvre un autre usage. Le lanceur vérifie les empreintes et le contenu du reçu. Le détenteur des droits établit la portée de l’autorisation. [Protocole et commande](../COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances)
 
-Les nouvelles études de modèles utilisent le même dossier de reproduction avec un reçu distinct, dont la portée est `spx_supplementary_educational_ml`. La référence doit établir le droit d’entraîner les variantes sur ces captures. Une licence institutionnelle sur une série d’octets différents peut servir à une nouvelle expérience. Son identité, sa couverture, ses séances et la concordance sur le chevauchement doivent être établies avant de couvrir un historique différent. [Audit des sources](../COURS_PROJET.md#262-ce-que-la-capture-permet-de-tester)
+Pour une étude complémentaire sur la capture d’origine, `--etude-modeles` vérifie la portée `spx_supplementary_educational_ml` et les trois empreintes de remise. Une référence acquise qui couvre l’usage peut être réutilisée. Pour une autre capture déjà préparée aux trois schémas de la table, la commande suivante vérifie ses propres empreintes. Le reçu indique aussi `source`, qui identifie le fournisseur et le champ SPX. Le responsable compare sa couverture et ses niveaux sur le chevauchement avant toute comparaison à l’historique.
+
+```bash
+python run.py --etude-modeles fenetres --nouvelle-capture --donnees /chemin/vers/capture --autorisation /chemin/vers/recu.json
+```
+
+Le 5 décembre, les accès du laboratoire ont renvoyé un refus sur les indices SPX et VIX chez Massive. Tiingo fournit bien SPY, mais le symbole `SPX` y a renvoyé Spenda Limited et `VIX` est absent. Aucun nouvel export institutionnel de l’indice de prix n’était disponible dans le dossier. [Clôture des expériences](../CONTINUATION.md)
 
 ## Entrées du lot économique SPY–cash
 

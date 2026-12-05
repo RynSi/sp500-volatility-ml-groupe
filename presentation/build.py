@@ -17,7 +17,7 @@ from reportlab.platypus import Paragraph
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from run import archived_keys, archived_risk_budget
+from run import archived_daily, archived_keys, archived_risk_budget
 from course_research.evidence import stability
 from course_research.reporting import MODEL_LABELS, PAIRED_MODELS, subtraction_label
 RESULTS = ROOT / "results"
@@ -27,8 +27,8 @@ BUDGET = RESULTS / "budget_risque_spx.json"
 OUT = ROOT / "presentation" / "SP500_volatilite_ML.pdf"
 
 W, H = 960, 540
-INK, MUTED, ACCENT, CLAY, PAPER, LINE = map(
-    HexColor, ("#14283A", "#506678", "#007669", "#9B4423", "#F5F7F6", "#D7E1E3")
+INK, MUTED, ACCENT, PAPER, LINE = map(
+    HexColor, ("#14283A", "#506678", "#007669", "#F5F7F6", "#D7E1E3")
 )
 AQUA = HexColor("#88DAC9")
 
@@ -202,8 +202,7 @@ def draw_autocorrelations(deck, autocorrelations):
 
 def draw_benchmarks(deck, metrics):
     """Rank the selected methods by QLIKE and display their annualized MAE."""
-    methods = ("ewma", "garch", "vix_calibrated", "ridge_h1", "ridge_h1_vix",
-               "ridge_direct_h1_vix", "ols_h1_vix", "rf_h1_vix", "hgb_h1_vix")
+    methods = ("ewma", "garch", "vix_calibrated", "ridge_h1", "ridge_h1_vix", "ridge_direct_h1_vix")
     keys = sorted(methods, key=lambda key: metrics[key]["QLIKE"])
     x_left, x_right, high = 322, 701, .32
     deck.text(50, 119, "Méthode", 14, width=235, bold=True)
@@ -211,10 +210,10 @@ def draw_benchmarks(deck, metrics):
     deck.text(759, 119, "MAE annualisée", 14, width=150, bold=True, right=True)
     for tick in (0., .1, .2, .3):
         x = x_left + tick / high * (x_right - x_left)
-        deck.line(x, 157, x, LINE, bottom=430)
-        deck.text(x - 12, 432, decimal(tick, 1), 11, width=30, color=MUTED)
+        deck.line(x, 157, x, LINE, bottom=410)
+        deck.text(x - 12, 415, decimal(tick, 1), 11, width=30, color=MUTED)
     for i, key in enumerate(keys):
-        y = 153 + i * 31
+        y = 163 + i * 45
         value = metrics[key]["QLIKE"]
         if not 0 <= value <= high:
             raise ValueError("QLIKE archivée hors des bornes du graphique.")
@@ -225,39 +224,7 @@ def draw_benchmarks(deck, metrics):
         color = ACCENT if emphasis else INK if benchmark else MUTED
         deck.rect(x_left, y + 6, end - x_left, 9, color)
         deck.text(end + 9, y + 1, decimal(value, 4), 13, width=71, color=color, bold=emphasis)
-        deck.text(774, y, f"{decimal(metrics[key]['ann_MAE_pp'], 2)} pts", 15,
-                  width=135, right=True, bold=key == "rf_h1_vix")
-
-
-def draw_regimes(deck, regimes):
-    """Compare descriptive means using the training-defined annual stress flag."""
-    x_left, x_right, low, high = 642, 908, -.026, .046
-
-    def position(value):
-        if not low <= value <= high:
-            raise ValueError("Résultat par régime hors des bornes du graphique.")
-        return x_left + (value - low) / (high - low) * (x_right - x_left)
-
-    zero = position(0)
-    deck.text(x_left, 127, "Gain moyen par niveau de risque", 15, width=266, bold=True)
-    for group, label, top in (("False", "Autres dates", 171), ("True", "Risque élevé", 289)):
-        row = regimes[group]
-        deck.text(x_left, top, f"{label} (n = {row['dates']})", 14, width=266, bold=True)
-        deck.line(zero, top + 32, zero, MUTED, .7, bottom=top + 92)
-        for name, y, color in (
-            ("primary_vix", top + 42, ACCENT),
-            ("signed_on_downside", top + 72, CLAY),
-        ):
-            gain = row[name]
-            x = position(gain)
-            deck.rect(min(x, zero), y + 3, abs(x - zero), 8, color)
-            deck.text(x + 5 if gain >= 0 else x - 56, y - 3, decimal(gain, 4, signed=True),
-                      11, width=50, color=color, right=gain < 0)
-    for x, label, color in ((642, "VIX ajouté", ACCENT), (757, "Mémoire signée", CLAY)):
-        deck.rect(x, 407, 11, 8, color)
-        deck.text(x + 16, 402, label, 12, width=138)
-    deck.text(x_left, 434, "Risque élevé si EWMA dépasse le 75e percentile de l’apprentissage annuel.",
-              12, width=266, color=MUTED)
+        deck.text(774, y, f"{decimal(metrics[key]['ann_MAE_pp'], 2)} pts", 15, width=135, right=True)
 
 
 def main():
@@ -272,11 +239,14 @@ def main():
     dev = history["development"]
     calendar = json.loads(KEYS.read_text(encoding="utf-8"))["exemple_calendrier"]
     audit = history["input_audit"]
-    budget_archive = archived_risk_budget(history, archived_keys(history))
+    key_receipt = archived_keys(history)
+    budget_archive = archived_risk_budget(history, key_receipt)
+    daily = archived_daily(history, key_receipt)
     if budget_archive is None:
         raise ValueError("Le PDF nécessite la preuve du diagnostic de budget SPX.")
+    if daily is None:
+        raise ValueError("Le PDF nécessite l’archive appariée de la grille quotidienne.")
     budget = budget_archive["risk_budget"]
-    gain_budget = decimal(budget["primary"]["mean_gain_pp"], 3)
     if budget["n"] != main["n_main"]:
         raise ValueError("Origines d’allocation incompatibles avec la grille historique.")
     if calendar["origin"] != main["main_start"]:
@@ -352,7 +322,7 @@ def main():
            f"{session(calendar['cible_fin'])}.", 15, width=555)
     d.end("Source : attestation des clés historiques. Les dates indiquent des séances et documentent la chronologie du calcul.")
 
-    d.start("Modèles", "Ce qu’apprennent OLS, Ridge et les arbres")
+    d.start("Modèles", "Deux façons d’estimer le risque avec Ridge")
     for x, heading, target, formula in (
         (50, "Ridge direct", "Apprend le logarithme de Y20", r"$\widehat{Y}_t=c\,\exp(g_t)$"),
         (493, "Ridge hybride", "Apprend le logarithme du ratio Y20 / EWMA",
@@ -365,14 +335,14 @@ def main():
     d.text(50, 287, "g est la sortie du modèle et c corrige le retour à l’échelle de variance.", 16, width=861)
     d.line(50, 323, 910)
     for x, title, body in (
-        (50, "OLS", "Ajuste une combinaison linéaire des variables en minimisant les carrés des erreurs."),
-        (348, "Ridge", f"Freine les grands coefficients. La validation retient une pénalité de {history['selected']['ridge']}."),
-        (646, "Forêt et boosting", "La forêt moyenne des arbres. Le boosting ajoute des arbres qui corrigent la prévision."),
+        (50, "Ancre EWMA", "Pondère les carrés passés. La décroissance de 0,94 répond aux mouvements récents."),
+        (348, "Pénalité Ridge", f"Freine les grands coefficients. La validation retient une pénalité de {history['selected']['ridge']}."),
+        (646, "Comparaisons", "GARCH estime la persistance du risque. Le VIX recalibré utilise les options seules."),
     ):
         d.note(x, 344, title, body, width=264)
-    d.end("Même correction de niveau sur l’apprentissage seul. Autres modèles et réglages détaillés dans le notebook.")
+    d.end("Le facteur de retransformation de chaque modèle s’estime sur l’apprentissage seul.")
 
-    d.start("Évaluation", "Chaque modèle apprend sur des cibles terminées")
+    d.start("Évaluation", "Le réentraînement utilise des cibles terminées")
     d.line(50, 213, 905, ACCENT, 2)
     for x, dates, title, description, width in (
         (50, "2016-2018", "Former le passé initial", "Construire les entrées puis accumuler des fenêtres futures terminées.", 245),
@@ -391,8 +361,10 @@ def main():
 
     d.start("Résultats historiques", "Le VIX recalibré reste proche du Ridge direct")
     draw_benchmarks(d, main_metrics)
-    d.text(50, 468, "Une valeur plus basse est favorable. La forêt minimise l’erreur absolue annualisée.", 14, bold=True)
-    d.end(f"Pseudo-test 2022-2026, {main['n_main']} dates communes. Neuf des quinze méthodes de l’archive du projet.")
+    forest_mae = decimal(main_metrics["rf_h1_vix"]["ann_MAE_pp"], 2)
+    d.text(50, 466, f"Une perte faible est favorable. Sur l’ensemble des méthodes, la forêt a la MAE la plus faible ({forest_mae} pts).",
+           14, width=860)
+    d.end(f"Résultats archivés 2022–2026. {main['n_main']} dates communes. MAE en points de volatilité annualisée.")
 
     d.start("Discussion", "Le VIX aide le Ridge hybride sur 61 origines")
     block = history["forecast_design"]["bootstrap_block"]
@@ -404,70 +376,57 @@ def main():
            "Pour le Ridge direct, l’intervalle du gain comprend zéro. Le classement moyen laisse place à l’incertitude.", 245)
     d.end(f"Intervalles descriptifs à 95 %, bootstrap circulaire apparié par blocs de {block} origines.")
 
-    d.start("Stabilité", "Le gain de la mémoire signée dépend de 2025")
-    sensitivity = stability(main, paired["Ridge_direct_vs_VIX_calibrated"]["yearly"])
-    d.text(50, 127, "Gain moyen après retrait d’une année", 15, width=555, bold=True)
-    scenarios = [dict(annee="Aucune", **sensitivity["full"]), *sensitivity["without_year"]]
-    without_2025 = next(i for i, row in enumerate(scenarios, start=1) if row["annee"] == "2025")
-    d.rect(50, 163 + 36 * without_2025 - 8, 556, 36, PAPER)
+    d.start("Stabilité", "L’avantage du Ridge direct s’inverse")
+    direct = paired["Ridge_direct_vs_VIX_calibrated"]
+    dense_metrics = daily["daily_metrics"]
+    dense_direct = dense_metrics["vix_calibrated"]["QLIKE"] - dense_metrics["ridge_direct_h1_vix"]["QLIKE"]
+    d.text(50, 122, "Gain moyen en QLIKE sur deux grilles", 18, width=860, bold=True)
     d.table(
-        ["Année ôtée", "Dates", "VIX ajouté", "Mémoire signée", "Direct vs VIX recalib."],
-        [[row["annee"], str(row["n"]),
-          *[decimal(row[key], 5, signed=True) for key in ("vix", "signed", "direct")]]
-         for row in scenarios],
-        [110, 63, 107, 125, 151], top=163, step=36, size=14, numeric=True,
+        ["Comparaison", f"Grille espacée ({main['n_main']} dates)",
+         f"Grille quotidienne ({daily['n_daily']:,} dates)".replace(",", " ")],
+        [
+            ["VIX ajouté au Ridge hybride", decimal(vix["mean"], 5, signed=True),
+             decimal(daily["daily_contrasts"]["primary_vix"], 5, signed=True)],
+            ["Ridge direct face au VIX recalibré", decimal(direct["mean"], 5, signed=True),
+             decimal(dense_direct, 5, signed=True)],
+        ],
+        [355, 245, 260], top=166, step=54, size=17, numeric=True,
     )
-    draw_regimes(d, main["primary_by_regime"])
-    d.text(50, 439, "Sans 2025, le gain de la mémoire signée devient négatif.", 14, width=557, bold=True)
-    d.text(50, 467, "Gain positif : QLIKE plus faible pour le modèle comparé.", 12, width=557, color=MUTED)
-    d.end("Pseudo-test SPX 2022-2026. Diagnostic descriptif issu des moyennes appariées archivées.")
+    sensitivity = stability(main, direct["yearly"])
+    without_2025 = next(row for row in sensitivity["without_year"] if row["annee"] == "2025")
+    signed_gain = decimal(sensitivity["full"]["signed"], 5, signed=True)
+    signed_without = decimal(without_2025["signed"], 5, signed=True)
+    d.note(50, 348, "Recouvrement quotidien",
+           "Deux cibles successives partagent dix-neuf des vingt rendements. La grille espacée reste le test principal.", 388)
+    d.note(498, 348, "Influence de 2025 sur la mémoire signée",
+           f"Son gain sur la grille espacée passe de {signed_gain} à {signed_without} lorsqu’on retire cette année.", 390)
+    d.end("Archives des deux grilles SPX, 2022–2026. Un gain positif indique une QLIKE inférieure pour le modèle comparé.")
 
-    d.start("Conclusion", "De la prévision à la décision de portefeuille")
-    d.equation(50, 113, r"$w_t=\operatorname{clip}\!\left(\frac{\sigma^*}{\sqrt{252\widehat Y_t}},0,1\right)$",
-               width=390, height=55)
-    d.equation(498, 113, r"$\min_{w\in\mathcal{W}}\;w^{\mathsf{T}}\Sigma_t w$",
-               width=380, height=55)
-    d.text(50, 180, "SPY–cash : ajuster l’exposition à une cible de 10 %.", 15, width=416)
-    d.text(498, 180, "SPY–BND–GLD : minimiser la variance sous bornes.", 15, width=416)
-    d.line(50, 215, 910)
-    valuation_path = RESULTS / "portefeuilles_20261205.json"
-    if valuation_path.is_file():
-        valuation = json.loads(valuation_path.read_text())
-        cash = valuation["spy_cash"]["result"]["primary"]
-        multi = valuation["multi_asset"]["result"]
-        primary = multi["economic"]["primary"]
-        rows = [
-            ("SPY–cash", cash["ce_difference_bps"], [10000 * v for v in cash["interval_descriptive"]]),
-            ("SPY–BND–GLD", primary["ce_gain_bps"], primary["interval_descriptive_bps"]),
-        ]
-        d.text(50, 230, "Équivalent certain net annualisé, Ridge direct moins VIX recalibré (pb)", 16, bold=True)
-        left, right = min(a[0] for _, _, a in rows), max(a[1] for _, _, a in rows)
-        position = lambda v: 250 + (v - left) / (right - left) * 517
-        d.line(position(0), 275, position(0), MUTED, bottom=377)
-        for i, (name, gain, (lower, upper)) in enumerate(rows):
-            y = 302 + 60 * i
-            tone = ACCENT if gain >= 0 else CLAY
-            d.text(50, y - 11, name, 16, width=180)
-            d.line(position(lower), y, position(upper), tone, 2.5)
-            d.dot(position(gain), y, 4, tone)
-            for bound in (lower, upper):
-                d.text(position(bound) - 25, y + 9, decimal(bound, 1, signed=True),
-                       10, width=50, color=MUTED, right=False)
-            d.text(790, y - 11, decimal(gain, 2, signed=True), 16, width=112, color=tone, right=True)
-        d.text(position(0) - 6, 384, "0", 11, width=30, color=MUTED)
-        d.text(50, 407, f"Les poids changent sur {multi['decision']['n_changed']} décisions sur {main['n_main']}. "
-               "Les deux intervalles économiques couvrent zéro.", 15, width=860)
-        footer = "Deux backtests locaux sur 61 blocs. Frais de 5 pb. Résultats agrégés du 5 décembre 2026."
-    else:
-        d.note(50, 236, "Sur les 61 blocs SPX",
-               f"Le Ridge direct réduit de {gain_budget} point l’erreur face au VIX recalibré. "
-               "L’intervalle descriptif couvre zéro.", 399)
-        d.note(498, 236, "Deux applications en portefeuille",
-               "Les backtests locaux comparent la richesse, le risque et les frais sous les mêmes règles. "
-               "Leurs résultats détaillés accompagnent le dossier local.", 403)
-        footer = "Contrôle SPX public et deux backtests locaux distincts. Détail des conventions dans le cours."
-    d.text(50, 463, "Décision : garder le VIX recalibré comme référence d’allocation.", 15, bold=True)
-    d.end(footer)
+    d.start("Application et conclusion", "Viser 10 % de risque à partir d’une prévision")
+    d.text(50, 115, "Règle d’exposition sur l’indice SPX", 18, width=415, bold=True)
+    d.equation(50, 155, r"$w_t=\operatorname{clip}\!\left(\frac{\sigma^*}{\sqrt{252\widehat Y_t}},0,1\right)$",
+               width=420, height=66)
+    d.text(50, 236, "Cible de volatilité annualisée de 10 %. Le poids reste entre 0 % et 100 %.", 17, width=410)
+    d.text(50, 302, "L’exposition commence deux séances après le signal. On mesure le risque sur le bloc décalé de vingt séances.",
+           17, width=410)
+    d.line(468, 113, 468, LINE, bottom=404)
+    d.text(505, 115, f"Erreur absolue moyenne sur {budget['n']} blocs", 18, width=405, bold=True)
+    metrics = budget["metrics"]
+    for y, model in ((166, "vix_calibrated"), (220, "ridge_direct_h1_vix")):
+        d.text(505, y, MODEL_LABELS[model], 17, width=280)
+        d.text(780, y, f"{decimal(metrics[model]['mae_pp'], 3)} pts",
+               18, width=129, right=True, bold=True)
+        d.line(505, y + 32, 910)
+    gain = budget["primary"]
+    lower, upper = [decimal(value, 3, signed=True) for value in gain["interval_descriptive_pp"]]
+    d.text(505, 282, f"Gain moyen du Ridge de {decimal(gain['mean_gain_pp'], 3, signed=True)} pt",
+           17, width=405, bold=True, color=ACCENT)
+    d.text(505, 324, f"Intervalle descriptif de {lower} à {upper} pt.",
+           16, width=405)
+    d.rect(50, 414, 860, 62, PAPER)
+    d.text(64, 431, "Le VIX aide le Ridge hybride. Le VIX recalibré reste notre référence pour le contrôle du risque.",
+           17, width=830, bold=True)
+    d.end("Budget de risque SPX, pseudo-test historique. Écarts à la cible en points de volatilité annualisée.")
     d.save()
     print(OUT)
 

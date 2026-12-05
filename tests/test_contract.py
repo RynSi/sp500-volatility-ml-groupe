@@ -32,7 +32,10 @@ def study_panel():
     panel = make_panel(invented("2016-12-01", periods=2400), cfg)
     folds = list(annual_folds(panel, cfg["test_start"], cfg["end"], 20, spacing=1))
     main = pd.concat([frame for _, _, _, frame in annual_folds(panel, cfg["test_start"], cfg["end"], 20)])
-    proof = pd.concat([frame[["y", "ewma"]].copy() for _, _, _, frame in folds])
+    proof = pd.concat([
+        frame[["y", "ewma", "label_end"]].assign(stress=frame.ewma.gt(train.ewma.quantile(.75)))
+        for _, _, train, frame in folds
+    ])
     proof["main"] = proof.index.isin(main.index)
     for label in ("garch", "vix_calibrated", "hgb_h1_vix", "rf_h1_vix", "ridge_h1_vix", "ridge_direct_h1_vix"):
         proof[label] = proof["ewma"] * 1.1
@@ -61,6 +64,7 @@ def test_window_selection_and_qlike_use_the_expected_panels(study_panel):
     windows = compare_training_windows(panel, folds, ref.copy(), cfg, plan)
     assert windows["fenetres_non_admissibles"] == [10]
     assert windows["validation"]["annee"] == 2023
+    assert windows["ajustements"] == {"ridge": 3 * len(folds[1:]), "facteur_vix": 3 * len(folds[1:])}
     assert set(windows["scores"]["principale"]) == {
         f"{family}_{label}" for family in ("ridge", "vix") for label in ("croissante", "3", "5")
     }
@@ -71,6 +75,26 @@ def test_window_selection_and_qlike_use_the_expected_panels(study_panel):
     assert all(row["gradient_max"] <= 1e-6 for row in direct["controles_numeriques"])
     for (_, _, train, _), row in zip(folds, direct["controles_numeriques"], strict=True):
         assert row["penalite_moyenne"] == 100 / len(train)
+
+
+def test_window_selection_purges_labels_on_and_after_test_boundary(study_panel):
+    from course_research.model_studies import compare_training_windows
+
+    panel, folds, reference, cfg, plan = study_panel
+    cutoff = next(cut for year, cut, _, _ in folds if year == 2024)
+    historical = reference.loc[reference.main & (reference.index.year == 2023)]
+    origins = historical.index[-2:]
+    first = reference.copy()
+    first.loc[origins, "label_end"] = [cutoff, cutoff + pd.Timedelta(days=1)]
+    edited = first.copy()
+    edited.loc[origins, "y"] *= 1e4
+    expected = historical.drop(origins).label_end.lt(cutoff).sum()
+    baseline = compare_training_windows(panel, folds, first, cfg, plan)
+    challenger = compare_training_windows(panel, folds, edited, cfg, plan)
+    assert baseline["validation"] == challenger["validation"]
+    assert baseline["validation"]["n"] == expected
+    assert baseline["validation"]["premiere_coupure_evaluation"] == cutoff.date().isoformat()
+    assert set(origins.strftime("%Y-%m-%d")).issubset(baseline["validation"]["origines_exclues_maturite"])
 
 
 def test_garch_anchors_check_each_annual_prefix_and_reuse_historical_keys(study_panel, monkeypatch):
@@ -100,21 +124,63 @@ def test_garch_anchors_check_each_annual_prefix_and_reuse_historical_keys(study_
     assert len(result["scores"]["principale"]) == 8
     assert result["n_daily"] == len(ref)
     assert all(x["n_ecarte_demarrage"] > 0 for x in result["supports"])
+    assert "ridge_garch_prix_moins_ridge_garch_vix" in result["contrastes"]
+    assert result["ajustements"] == {"ridge": 5 * len(folds), "garch": 4}
     with pytest.raises(ValueError, match="manquante"):
         broken = ref.drop(ref.index[10])
         study.compare_garch_anchors(panel, folds[1:], broken, cfg, plan, 100)
 
 
-def test_xgboost_and_har_fit_on_one_common_calendar(study_panel):
-    from course_research.model_studies import compare_xgboost
+def test_xgboost_and_har_fit_on_one_common_calendar(study_panel, monkeypatch):
+    from course_research import model_studies as study
 
     pytest.importorskip("xgboost")
     panel, folds, ref, cfg, plan = study_panel
-    result = compare_xgboost(panel, folds, ref.copy(), cfg, plan)
+    predictions = ref.copy()
+    result = study.compare_xgboost(panel, folds, predictions, cfg, plan)
     assert result["n_daily"] == len(ref)
     assert result["selection"]["max_leaves"] in {3, 7}
     assert len({v["n"] for v in result["selection"]["validation"].values()}) == 1
     assert {"har_prix", "har_vix", "xgb_prix", "xgb_vix"} <= result["scores"]["principale"].keys()
+
+    def forbid_har(*args):
+        pytest.fail("Ajustement HAR répété malgré les prévisions attestées.")
+
+    monkeypatch.setattr(study, "forecast_har", forbid_har)
+    har = predictions[["har_prix", "har_vix"]]
+    with pytest.raises(ValueError, match="clés"):
+        study.compare_xgboost(panel, folds, ref.copy(), cfg, plan, har_predictions=har.iloc[1:])
+    reused = study.compare_xgboost(panel, folds, ref.copy(), cfg, plan, har_predictions=har)
+    assert reused["ajustements"]["har"] == 0
+    assert reused["scores"] == result["scores"]
+
+
+def test_direct_vix_ablation_fits_only_price_variant_and_keeps_references(study_panel, monkeypatch):
+    from course_research import model_studies as study
+
+    _, folds, reference, cfg, _ = study_panel
+    actual_prediction = study._prediction
+    fitted = []
+
+    def trace(model, train, daily, columns, *, hybrid):
+        fitted.append((train.index, daily.index, columns, hybrid, model[-1].alpha))
+        return actual_prediction(model, train, daily, columns, hybrid=hybrid)
+
+    monkeypatch.setattr(study, "_prediction", trace)
+    predictions = reference.copy()
+    result = study.compare_direct_vix(folds, predictions, cfg, 100)
+    assert result["ajustements"] == {"ridge": len(folds)}
+    for (train_keys, eval_keys, columns, hybrid, alpha), (_, _, train, daily) in zip(fitted, folds, strict=True):
+        assert train_keys.equals(train.index) and eval_keys.equals(daily.index)
+        assert columns == H1 and not hybrid and alpha == 100
+    assert_frame_equal(predictions[reference.columns], reference)
+    main = predictions.loc[predictions.main]
+    expected = (qlike(main.y, main.ridge_direct_h1) - qlike(main.y, main.ridge_direct_h1_vix)).mean()
+    assert result["contrastes"]["ridge_direct_h1_moins_ridge_direct_h1_vix"]["gain_principal"] == expected
+    assert result["scores"]["principale"]["ridge_direct_h1"]["erreur_signee_prevision_moins_observation"] == (
+        main.ridge_direct_h1 - main.y
+    ).mean()
+    assert sum(group["n"] for group in result["regimes_principale"].values()) == len(main)
 
 
 def test_target_exact_twenty_and_label_end():

@@ -115,6 +115,7 @@ def test_common_support_and_zero_gain_for_identical_models(study_fixture):
 
 
 def test_manifest_and_complete_cli_service_use_no_refit(study_fixture, monkeypatch, tmp_path, capsys):
+    import matplotlib.pyplot as plt
     import run as entry
 
     signal, market, _, cfg, history = study_fixture
@@ -165,14 +166,33 @@ def test_manifest_and_complete_cli_service_use_no_refit(study_fixture, monkeypat
     assert cli == result
 
     notebook = json.loads((ROOT / "projet.ipynb").read_text())
-    cell = next(cell for cell in notebook["cells"] if cell["id"] == "portefeuille-economique")
+    cells = {cell["id"]: cell for cell in notebook["cells"]}
     tables = []
-    namespace = {"MANIFESTE_PORTEFEUILLE": path, "portfolio_study": entry.portfolio_study,
-                 "AFFICHER_VALEURS_LOCALES": False, "display": tables.append, "pd": pd}
-    exec(compile("".join(cell["source"]), "projet.ipynb:portefeuille-economique", "exec"), namespace)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(plt, "show", lambda: None)
+    namespace = {
+        "entrees_economiques": {"spy_cash": path},
+        "options_economiques": {"multi_asset": "multi_asset_20261205/manifest.json"},
+        "portfolio_study": entry.portfolio_study,
+        "AFFICHER_VALEURS_LOCALES": False,
+        "dossier": None,
+        "comparaison": None,
+        "display": tables.append,
+        "pd": pd,
+        "plt": plt,
+        "Path": Path,
+        "json": json,
+    }
+    for cell_id in ("portefeuille-economique", "lecture-portefeuilles-20261205"):
+        exec(compile("".join(cells[cell_id]["source"]), f"projet.ipynb:{cell_id}", "exec"), namespace)
+    plt.close(namespace["fig"])
     assert cli == namespace["portefeuille_resultat"]
-    expected_metrics = pd.DataFrame.from_dict(cli["portfolio"]["metrics"], orient="index").round(6)
-    pd.testing.assert_frame_equal(tables[0], expected_metrics, check_exact=True)
+    assert [row[0] for row in namespace["contrastes_ce"]] == ["SPY–cash"]
+    metrics = cli["portfolio"]["metrics"]["vix_calibrated"]
+    displayed = tables[-1].loc["VIX recalibré"]
+    assert displayed["Rendement net cumulé (%)"] == pytest.approx(round(100 * metrics["cumulative"], 3))
+    assert displayed["Volatilité annualisée (%)"] == pytest.approx(round(100 * metrics["volatility"], 3))
+    assert displayed["Équivalent certain annuel (%)"] == pytest.approx(round(100 * metrics["annual_ce"], 3))
     capsys.readouterr()
 
     path.unlink()

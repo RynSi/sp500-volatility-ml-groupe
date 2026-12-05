@@ -2,7 +2,7 @@
 
 Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 2026.
 
-**Version de remise vérifiée le 5 décembre 2026.** Le devoir suit quatre étapes, de la prévision du risque SPX à son usage sur l’indice, puis aux portefeuilles SPY–cash et SPY–BND–GLD. Les deux backtests locaux ont couvert les 61 décisions prévues. Les figures intégrées permettent la lecture directement sur GitHub. Les résultats détaillés des deux backtests accompagnent le dossier local du groupe.
+**Périmètre de la remise.** Le notebook suit la prévision du risque SPX et son utilisation pour dimensionner une exposition. Les figures et résultats archivés sont consultables sur GitHub. Les deux backtests de marché ont été reproduits séparément sur leurs entrées locales. [État des calculs](results/etudes_finales.json)
 
 **La question du groupe.** Les prix passés indiquent déjà si les marchés sont agités. Le VIX apporte-t-il une meilleure prévision de l’ampleur des mouvements à venir ? Si oui, cette prévision aide-t-elle à fixer une exposition qui respecte un budget de risque ?
 
@@ -37,14 +37,15 @@ Sous Windows, créer l’environnement avec `py -3.11 -m venv .venv` et l’acti
 
 Dans VS Code, ouvrir le dossier avec l’extension Jupyter, sélectionner le noyau de `.venv` et exécuter toutes les cellules de `projet.ipynb`. La commande `python run.py` affiche `RESULTATS_HISTORIQUES_ARCHIVES` et le budget SPX vérifié. Le notebook appelle les mêmes fonctions de lecture et de calcul que le terminal. [Mode d’emploi de VS Code](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 
-## Reproduire tout le devoir
+## Recalculer la prévision ou reproduire le dossier complet
 
 Utiliser le [dossier d’entrées autorisées](data/README.md#reproduire-la-remise-en-une-fois) dans l’[environnement Conda/OpenBLAS](COURS_PROJET.md#13-actif-données-permissions-et-reproduction).
 
-- **Notebook.** Renseigner `DOSSIER_REPRODUCTION` dans la première cellule de code, puis tout exécuter. `AFFICHER_VALEURS_LOCALES` donne accès à la lecture détaillée d’une date si les droits le permettent.
-- **Scripts Python.** Lancer `python run.py --tout /chemin/vers/le/dossier`. Le lanceur reproduit le même calcul et rend le résultat structuré.
+- **Notebook.** Renseigner `DOSSIER_REPRODUCTION` dans la première cellule, puis tout exécuter. Le seul couple `raw/` et `autorisation.json` suffit pour la prévision SPX. Les applications économiques utilisent les manifestes disponibles séparément.
+- **Prévision en Python.** Lancer `python run.py --recalculer --donnees DOSSIER/raw --autorisation DOSSIER/autorisation.json`.
+- **Deux backtests et prévision.** Avec le dossier complet, lancer `python run.py --tout DOSSIER`.
 
-Les étapes économiques utilisent les prévisions attestées après vérification de leur égalité octet pour octet avec le recalcul. Les dates, coûts, modèles, diagnostics et résultats communs ont été rapprochés. [Preuve de la remise](results/reproduction_remise.json)
+La preuve historique atteste les prévisions retrouvées à l’octet près et la parité des deux parcours. La vérification finale a reproduit indépendamment les deux portefeuilles et le budget SPX à partir des prévisions déjà attestées. Les comparaisons supplémentaires de modèles ont des contrôles techniques. Leurs scores de marché restent en attente d’entrées utilisables pour ces nouveaux entraînements. [Preuve historique](results/reproduction_remise.json) · [Contrôles de la version de remise](results/verification_finale.json) · [Clôture des expériences](CONTINUATION.md)
 
 Les deux [captures publiques de taux SOFR](data/README.md#captures-publiques-du-cash-usd) sont fournies avec leurs empreintes. L’accès aux autres entrées suit le contrat de données.
 
