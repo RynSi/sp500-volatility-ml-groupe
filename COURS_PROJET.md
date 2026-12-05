@@ -1157,7 +1157,7 @@ Le tableau décrit le contrôle du 4 décembre. Le raccordement local et les deu
 | Importante pour la mise en œuvre | Les OHLC ajustés des splits, les distributions et le rendement total sont des objets distincts. La dernière souscription a une documentation d’usage interne. Les conditions Tiingo actuelles encadrent rétention, backtests et partage. | Consulter la licence applicable plutôt que réutiliser par défaut ce snapshot. Aucun historique de prix ni trajectoire reconstituable dans ce dépôt public. [Tiingo, §§1.6–1.7](https://www.tiingo.com/tos/) |
 | Importante pour l’interprétation | L’heure de réception de la clôture n’est pas observée. Le coût d’ouverture dépendra de la taille et la réalisation du budget n’est pas garantie, même avec une QLIKE meilleure. | Conserver le délai, les coûts en scénarios et les plafonds. Une preuve prospective et un modèle de coût sont nécessaires avant une décision de trading. |
 
-Le notebook et le terminal appellent tous deux le même service dans [run.py](run.py). [portfolio_input.py](src/course_research/portfolio_input.py) contrôle le manifeste, les empreintes, les types et les séances. [portfolio.py](src/course_research/portfolio.py) applique les règles, comptabilise les flux, calcule les métriques et les sensibilités. Les [tests techniques](tests/test_portfolio.py) vérifient l’autofinancement, la dérive, les coûts, la concordance sur le support et le refus lorsque les entrées sont incomplètes. Les deux backtests locaux ont utilisé ce moteur le 5 décembre. Le cahier partagé explique la méthode et le cahier local affiche les agrégats autorisés.
+Le notebook et le terminal appellent tous deux le même service dans [run.py](run.py). [portfolio_input.py](src/course_research/portfolio_input.py) contrôle le manifeste, les empreintes, les types et les séances. [portfolio.py](src/course_research/portfolio.py) applique les règles SPY–cash, comptabilise les flux, calcule les métriques et les sensibilités. Le lot multi-actifs réutilise le calendrier et la mesure d’équivalent certain dans son [moteur d’allocation propre](src/course_research/multi_asset.py). Les [tests techniques](tests/test_portfolio.py) vérifient l’autofinancement, la dérive, les coûts, la concordance sur le support et le refus lorsque les entrées sont incomplètes. Les deux backtests ont été exécutés localement le 5 décembre. Le même notebook explique la méthode en consultation et affiche les agrégats calculés en reproduction locale.
 
 ### 20.6 Bilan des corrections et lecture pour la gestion
 
@@ -1378,7 +1378,7 @@ Le protocole et le code ont été committés avant observation des résultats (`
 python run.py --budget-spx /chemin/local/predictions_local.csv
 ```
 
-Le fichier daté reste local. La commande et l’option `ARCHIVE_PREVISIONS_BUDGET` du notebook exécutent le même service et ont rendu les mêmes agrégats et empreintes. Elles exigent la sortie exacte du calcul historique et ne relisent pas les captures FRED/Cboe. Pour la remise sans ce fichier, le notebook s’exécute en consultation avec les agrégats et les graphiques intégrés. [Pipeline](run.py) · [Calcul du budget](src/course_research/risk_budget.py) · [Tests](tests/test_risk_budget.py)
+Le fichier daté reste local. La commande et le notebook exécutent le même service. En reproduction, le notebook cherche `multi_asset_20261205/predictions_local.csv` dans `DOSSIER_REPRODUCTION`. Le calcul du budget lit les prévisions historiques exactes. Sans ce fichier, le notebook affiche les agrégats et les graphiques de référence. [Pipeline](run.py) · [Calcul du budget](src/course_research/risk_budget.py) · [Tests](tests/test_risk_budget.py)
 
 ## 23. Audit de la version de remise
 
@@ -1460,10 +1460,10 @@ La comptabilité du portefeuille reprend le principe du backtest R-006. Il prél
 | [Tests](tests/test_multi_asset.py) | Optimisation comparée à une résolution indépendante, split et distribution, coûts vérifiés à la main, refus d'un trou ou d'une empreinte altérée, accord du service appelé par le notebook et du lanceur sur un panneau technique complet de 61 blocs. |
 
 ```bash
-python run.py --multi-actifs data/licencie/multi_asset.json
+python run.py --multi-actifs /chemin/vers/reproduction/multi_asset_20261205/manifest.json
 ```
 
-Le notebook exécute la même commande métier quand `MANIFESTE_MULTI_ACTIFS` est renseigné dans la première cellule. En consultation, les modèles historiques gardent leurs résultats archivés et l’extension indique son état. [Format des exports et du manifeste](data/README.md#4-portefeuille-actions-obligations-et-or)
+Le notebook exécute le même calcul quand `DOSSIER_REPRODUCTION` contient `multi_asset_20261205/manifest.json`. En consultation, les modèles historiques gardent leurs résultats archivés et l’extension indique son état. [Format des exports et du manifeste](data/README.md#4-portefeuille-actions-obligations-et-or)
 
 ## 25. Résultats des deux backtests de marché
 
@@ -1610,7 +1610,7 @@ Le succès d’une variante contre le VIX recalibré s’examine d’abord en QL
 python run.py --etude-modeles har --donnees /chemin/reproduction --autorisation /chemin/recu_etude.json
 ```
 
-Le lanceur vérifie le reçu d’usage distinct et les empreintes des trois captures, des prévisions datées et des clés avant les ajustements. Remplacer `har` par `fenetres`, `xgboost`, `garch` ou `qlike` pour la question correspondante. Le mode XGBoost requiert XGBoost 2.1.1 dans l’environnement de cette étude. La suite de 100 contrôles a réussi en copie propre. Les nouveaux cas exécutent les estimateurs OLS, Ridge, QLIKE et XGBoost sur des valeurs techniques. Le raccordement préquentiel emploie une doublure de la calibration avec le vrai filtre GARCH. La reproduction de la remise vérifie séparément le solveur historique sur marché. Les sorties agrégées des nouvelles comparaisons restent locales. [Module d’étude](src/course_research/model_studies.py) · [Protocole technique](results/protocole.json) · [Contrôles synthétiques](tests/test_contract.py) · [Contrôle de la portée du reçu](tests/test_original_data.py)
+Le lanceur vérifie le reçu d’usage distinct et les empreintes des trois captures, des prévisions datées et des clés avant les ajustements. Remplacer `har` par `fenetres`, `direct`, `xgboost`, `garch` ou `qlike` pour la question correspondante. Le mode XGBoost requiert XGBoost 2.1.1 dans l’environnement de cette étude. Les tests exécutent les estimateurs OLS, Ridge, QLIKE et XGBoost sur des valeurs techniques. Le raccordement préquentiel emploie une doublure de la calibration avec le vrai filtre GARCH. La reproduction de la remise vérifie séparément le solveur historique sur marché. Les nouvelles comparaisons attendent leurs entrées de marché. [Module d’étude](src/course_research/model_studies.py) · [Protocole technique](results/protocole.json) · [Contrôles synthétiques](tests/test_contract.py) · [Contrôle de la portée du reçu](tests/test_original_data.py)
 
 ### 26.5 Lectures qui justifient le protocole
 
@@ -1661,7 +1661,7 @@ Le ratio de moyennes prévu sur réalisé dépend du support. Certains Ridge pr�
 
 La purge des fenêtres a été vérifiée indépendamment dans les clés du CSV attesté. En technique, le code refuse une maturité égale ou postérieure à la première coupure avant de sélectionner la fenêtre. La capture actuelle permet trois ans et cinq ans sur le support commun à partir de 2023. Les accès existants ont refusé les requêtes d’indices chez Massive. Le symbole SPX chez Tiingo correspond à Spenda Limited, tandis que SPY est identifiant de l’ETF et VIX est absent. Aucun export institutionnel de l’indice de prix étendu ni accord documenté pour de nouveaux fits sur les captures d’origine n’a été trouvé. Les six comparaisons de marché supplémentaires sont donc ouvertes avec zéro nouveau fit. La remise reprend les résultats historiques. [Clôture par expérience](results/etudes_finales.json) · [Inventaire et accès](data/README.md)
 
-Les contrôles indépendants ont reconstruit Y20 du 3 janvier 2022 à partir des vingt rendements qui suivent l’origine, confirmé la maturité au 1er février et retrouvé la QLIKE moyenne du Ridge avec VIX à partir de ses prévisions attestées. Le flux SPY–cash a été reconstruit à l’octet près. Les trois études économiques rejouées retrouvent les sorties du notebook de référence. L’identité de la reproduction complète de marché entre le CLI et l’ancien notebook repose sur le reçu d’origine. La suite actuelle contrôle le mode consultation, les appels de reproduction et leur séparation, et les études sur données techniques. [Preuve historique](results/reproduction_remise.json)
+Les contrôles indépendants ont reconstruit Y20 du 3 janvier 2022 à partir des vingt rendements qui suivent l’origine, confirmé la maturité au 1er février et retrouvé la QLIKE moyenne du Ridge avec VIX à partir de ses prévisions attestées. Le flux SPY–cash a été reconstruit à l’octet près. Dans un clone propre de GitHub, le lanceur et le notebook final ont chacun reproduit intégralement l’expérience historique sur les captures locales d’origine, avec Conda et OpenBLAS à un thread. Ils ont retrouvé les 61 origines espacées, les 1 212 origines quotidiennes, les mêmes prévisions à l’octet près et les mêmes sorties, hors durées. Les 104 tests ont réussi. Les 15 graphiques du mode consultation ont été régénérés à l’identique et le recalcul local a produit 16 graphiques. [Audit final](results/verification_finale.json) · [Preuve historique](results/reproduction_remise.json)
 
 | Élément | Fichier producteur ou preuve |
 |---|---|

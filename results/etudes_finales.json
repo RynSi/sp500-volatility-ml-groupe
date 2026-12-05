@@ -1,6 +1,7 @@
 {
   "date": "2026-12-05",
   "archive": "remise/finale-2026-12-05",
+  "perimetre_compteur": "fits_marche compte les entraînements nouveaux pour une comparaison scientifique. Les réestimations de reproduction des mêmes modèles historiques sont attestées séparément dans results/verification_finale.json.",
   "fenetres": {
     "validation": 12,
     "premiere_coupure_evaluation": "2024-01-02",
@@ -11,7 +12,7 @@
     "source": "Clés vérifiées du CSV de prévisions historiques"
   },
   "experiences": [
-    {"nom": "Prévisions historiques SPX", "statut": "Archive attestée et contrôles indépendants", "fits_marche": 0, "preuve": "results/reproduction_remise.json", "decision": "Base de la remise. Le VIX améliore le Ridge hybride sur les dates examinées."},
+    {"nom": "Prévisions historiques SPX", "statut": "Archive attestée et reproduction sur marché par le CLI et le notebook final", "fits_marche": 0, "preuve": "results/verification_finale.json", "decision": "Base de la remise. Le VIX améliore le Ridge hybride sur les dates examinées."},
     {"nom": "Fenêtres 3, 5, 10 ans et croissante", "statut": "Purge corrigée. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "COURS_PROJET.md", "decision": "Aucun gain mesuré. Dix ans restent hors de la capture historique."},
     {"nom": "Ridge direct sans VIX", "statut": "Contrôlé sur données techniques. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "L’ablation du Ridge direct reste ouverte."},
     {"nom": "HAR avec et sans VIX", "statut": "Contrôlé sur données techniques. Calcul de marché bloqué par la source disponible.", "fits_marche": 0, "preuve": "tests/test_contract.py", "decision": "Compétitivité du benchmark sur ce marché encore inconnue."},

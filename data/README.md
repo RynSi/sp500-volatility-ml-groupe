@@ -2,7 +2,7 @@
 
 La [section 13 du cours](../COURS_PROJET.md#13-actif-données-permissions-et-reproduction) explique les séries, leurs droits et le reçu de reproduction.
 
-- `data/raw/` accueille les trois fichiers de la capture d’origine. Le notebook cherche également la capture du dossier de travail voisin et vérifie chaque SHA256.
+- `python run.py` peut signaler si les trois captures exactes se trouvent dans `data/raw/` ou dans le dossier du fork voisin. Pour recalculer, indiquer explicitement le dossier et le reçu au lanceur, ou renseigner `DOSSIER_REPRODUCTION` dans le notebook. Les deux parcours contrôlent chaque SHA256.
 - `data/licencie/` contient les permissions et fichiers institutionnels locaux si disponibles. Ce répertoire et `data/raw/` sont exclus de Git.
 - [L’archive agrégée](../results/historique.json) conserve les empreintes des trois sources et les résultats de cette capture.
 
@@ -123,10 +123,10 @@ La dernière ligne fournit un cours d’ouverture. Ses deux facteurs ne sont pas
 Le manifeste local contient `scope` égal à `spx_forecast_spy_cash_economic_research`, `config_sha256` égal à l’empreinte de `configs/portfolio.json`, `execution_contract` égal à `SPY_USD_open_to_open_total_return_and_USD_cash_gross` et `cash_definition` décrivant le taux, son calendrier et sa convention de calcul. L’objet `rights` donne les références écrites pour `forecasts`, `spy_execution`, `cash` et `derived_aggregates`. Les deux entrées `forecasts` et `execution` ont chacune `path`, `sha256` et `source`. Le code vérifie ce rattachement. Le détenteur des droits détermine l’autorisation réelle. Éviter de copier le reçu, les prix et les trajectoires dans Git.
 
 ```bash
-python run.py --portefeuille data/licencie/portfolio.json
+python run.py --portefeuille /chemin/vers/reproduction/spy_cash_20261205/manifest.json
 ```
 
-Le parcours fait le même calcul dans le notebook via `MANIFESTE_PORTEFEUILLE`. Le 4 décembre 2026, les 36 ouvertures absentes du SPY local ont été vérifiées en mémoire chez Tiingo. Le cash USD a été apparié via le SOFR Index et le SOFR sur les dates de valeur, avec la convention ACT/360 pour les jours entre fixings. Le lot complet a été exécuté localement le 5 décembre sur 61 décisions. [Contrôles des sources et de l’arrondi](../COURS_PROJET.md#213-pièces-contrôlées-le-4-décembre-2026) · [Clôture et reproduction](../COURS_PROJET.md#25-résultats-des-deux-backtests-de-marché)
+Le notebook repère `spy_cash_20261205/manifest.json` dans `DOSSIER_REPRODUCTION` et appelle le même service. Le 4 décembre 2026, les 36 ouvertures absentes du SPY local ont été vérifiées en mémoire chez Tiingo. Le cash USD a été apparié via le SOFR Index et le SOFR sur les dates de valeur, avec la convention ACT/360 pour les jours entre fixings. Le lot complet a été exécuté localement le 5 décembre sur 61 décisions. [Contrôles des sources et de l’arrondi](../COURS_PROJET.md#213-pièces-contrôlées-le-4-décembre-2026) · [Clôture et reproduction](../COURS_PROJET.md#25-résultats-des-deux-backtests-de-marché)
 
 ## 4. Portefeuille actions, obligations et or
 
@@ -146,7 +146,7 @@ Le manifeste JSON local se compose des champs suivants.
 Les chemins relatifs sont résolus depuis le dossier du manifeste. À partir de ces fichiers, le programme reconstruit les rendements, les covariances, les poids et la richesse après frais. Le fichier privé de prévisions SPX est le même que pour le budget SPX. Les sorties financières par date et les droits restent locaux.
 
 ```bash
-python run.py --multi-actifs data/licencie/multi_asset.json
+python run.py --multi-actifs /chemin/vers/reproduction/multi_asset_20261205/manifest.json
 ```
 
-Le notebook utilise le même service. En première cellule, renseigner `MANIFESTE_MULTI_ACTIFS`, puis exécuter toutes les cellules. Avec les droits requis, `AFFICHER_VALEURS_LOCALES` montre les deux matrices et les poids de la première décision, ses frais et son rendement net. Avec un chemin vide, le notebook déroule directement l'expérience SPX et ses résultats d'archives. [Lecture d'une date et preuve des entrées](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or)
+Le notebook repère `multi_asset_20261205/manifest.json` dans `DOSSIER_REPRODUCTION` et appelle le même service. Avec les droits requis, `AFFICHER_VALEURS_LOCALES` montre les deux matrices et les poids de la première décision, ses frais et son rendement net. Si `DOSSIER_REPRODUCTION` est à `None`, le notebook affiche les résultats d’archives. [Lecture d'une date et preuve des entrées](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or)

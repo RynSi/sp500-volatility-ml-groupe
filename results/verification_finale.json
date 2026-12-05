@@ -21,7 +21,8 @@
       "cli_copie_propre_sans_captures": true,
       "cellules_jupyter_executees": 25,
       "figures_integrees": 15,
-      "notebook_sha256": "59f87835937770a037bd9d5f41e0399feb3b4e3677b863964eb4ebf833a903e1"
+      "figures_regenerees_identiques": 15,
+      "notebook_sha256": "0a308054295092a0e84fee2e4dc8053c176017a4b76ee06a745202224db1d1da"
     },
     "technique": {
       "commande": "python -B -m pytest -o pythonpath=src -q",
@@ -51,7 +52,18 @@
     },
     "non_regression": {
       "resultats_historiques_et_configurations_inchanges": true,
-      "recalcul_ml_sur_marche": "Parité de marché attestée sur l’ancienne remise. La version consolidée a été vérifiée sur les parcours archives, entrées et estimations techniques."
+      "recalcul_ml_sur_marche": {
+        "contexte": "Clone GitHub du commit 21f455d2331531ab3f7e75e66a537fb1c2514d24. Le correctif de documentation conserve le même code, les mêmes entrées et les mêmes cellules de calcul. La sortie du registre a été actualisée.",
+        "entrees": "Trois captures historiques locales et manifestes économiques d’origine contrôlés par les deux parcours.",
+        "parcours": ["python run.py --tout DOSSIER", "projet.ipynb avec DOSSIER_REPRODUCTION dans un noyau neuf"],
+        "statut": "REPRODUCTION_VERIFIEE",
+        "origines_principales": 61,
+        "origines_quotidiennes": 1212,
+        "previsions_identiques_sha256": "1a397e42a112acfcf0e8a1d7fe3f406a05ab91a568863abcd2fac1b9fe383f8d",
+        "sorties_cli_et_notebook_identiques_hors_chronometrages": true,
+        "cellules_jupyter_executees": 25,
+        "figures_rendues_localement": 16
+      }
     }
   },
   "limites": {
