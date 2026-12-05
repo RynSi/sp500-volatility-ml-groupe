@@ -4,6 +4,8 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 
 **Version de remise du 4 décembre 2026.** Le devoir présente deux expériences de marché terminées. La première compare les prévisions de risque SPX. La seconde mesure le contrôle d'un budget de risque sur l'indice à partir de ces prévisions. Le notebook s'ouvre avec les résultats et les graphiques intégrés. Les extensions de portefeuille sont documentées pour une reproduction séparée avec leurs entrées autorisées.
 
+**Clôture locale du 5 décembre.** Les backtests SPY–cash et SPY–BND–GLD ont été exécutés sur les 61 décisions prévues. Leurs preuves et résultats de marché sont conservés dans le dossier local. Le tag de remise identifie le dossier public déjà figé.
+
 **La question du groupe.** Les prix passés indiquent déjà si les marchés sont agités. Le VIX apporte-t-il une meilleure prévision de l’ampleur des mouvements à venir ? Si oui, cette prévision aide-t-elle à fixer une exposition qui respecte un budget de risque ?
 
 - [Ouvrir le notebook](projet.ipynb) pour suivre les données, une ligne datée, les modèles et les graphiques intégrés.
@@ -23,8 +25,8 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 | Références, Ridge, OLS, forêt et boosting | Calculés sur la capture historique SPX/VIX. Grille principale et sensibilité quotidienne. | [Évaluation et preuves](results/historique.json) |
 | H13 et H4 corrigé | Calculés sur les 37 origines de développement de 2019 à 2021. | [Extensions de développement](COURS_PROJET.md#11-extension-h13--le-passé-améliore-t-il-un-modèle-déjà-ancré-sur-vix-) |
 | Budget de risque SPX | Exécuté sur 61 blocs communs avec les prévisions archivées. | [Méthode et contrôles](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
-| Portefeuille négociable SPY–cash | Code et comptabilité testés. Pas de score de marché. Couverture SPY et proxy SOFR contrôlés. Le droit d’utiliser les données pour la comparaison reste à établir. | [Audit des entrées](COURS_PROJET.md#21-clôture-de-la-remise) |
-| Portefeuille SPY–BND–GLD | Un même moteur en Python et dans le notebook, testé de bout en bout sur des entrées techniques. Le raccordement des 36 séances a été vérifié en mémoire. Le score de marché reste à produire sur des entrées autorisées. | [Raccordement et première décision](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
+| Portefeuille négociable SPY–cash | Backtest local exécuté. Les 61 décisions, le flux SPY et le proxy SOFR sont appariés. | [Protocole](COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) |
+| Portefeuille SPY–BND–GLD | Backtest local exécuté. Les trois actifs ont les mêmes 61 blocs. Un même moteur est accessible en Python et dans le notebook. | [Raccordement et protocole](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
 | A20, courbe du VIX et apprentissage direct sous QLIKE | Protocoles ou noyaux techniques. Aucun nouveau résultat sur le marché. | [Amplitudes](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) · [Courbe](results/protocole.json) · [Objectif QLIKE](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) |
 
 ## Exécuter le parcours d’archives

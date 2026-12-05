@@ -2,6 +2,8 @@
 
 **Périmètre de la remise.** Les conclusions du devoir reposent sur la prévision SPX et le budget de risque SPX. Le document ci-dessous conserve les extensions pour un usage de recherche ultérieur. Il ne faut en exécuter aucune pour consulter les résultats, le notebook ou les diapositives de la remise. [Version de remise](README.md#remettre-le-devoir)
 
+**État du 5 décembre.** Les deux backtests de portefeuille sont clôturés dans les archives locales. La suite de ce document conserve le chemin de préparation antérieur à leur exécution. Les choix scientifiques et les sources y restent traçables.
+
 **Décision de remise du 4 décembre 2026.** Le SPY Tiingo local couvre 1 439 des 1 475 séances. Les 36 ouvertures restantes ont été vérifiées en mémoire auprès de Tiingo. Le proxy cash USD a été apparié depuis l’API de la Fed de New York. La comparaison reste sans score. Le prérequis décisif est le droit d’utiliser les prévisions SPX et l’historique Tiingo pour comparer les modèles dans le devoir. Dès confirmation, réconcilier la version, les splits et le réinvestissement des distributions SPY avant de lancer une seule comparaison sur le calendrier complet. Le [cours §21](COURS_PROJET.md#21-clôture-de-la-remise) contient les preuves.
 
 Le [nouveau diagnostic empirique SPX](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx) est terminé. Avec un délai de deux séances, 61 blocs et un budget de 10 %, le gain du Ridge direct face au VIX recalibré est +0,013 point d’erreur moyenne, avec un intervalle [−0,140 ; +0,165] et une inversion au retrait de 2025. Conserver ce résultat et les comparaisons secondaires. Il ne justifie aucune sélection après coup des paramètres du moteur SPY–cash.
