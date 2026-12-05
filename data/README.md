@@ -25,7 +25,19 @@ reproduction/
 │   └── GLD.csv
 └── spy_cash_20261205/
     ├── manifest.json
-    └── execution.csv
+    ├── execution.csv
+    ├── nyfed_sofr.json
+    ├── nyfed_sofrai.json
+    └── source_receipt.json
+```
+
+Sur Apple Silicon, utiliser la recette [Conda historique](../environment.yml) avant de sélectionner ce noyau dans Jupyter.
+
+```bash
+conda env create -f environment.yml
+conda activate sp500-volatilite
+python -m pip install -r requirements.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 ```
 
 Le notebook accepte le chemin de `reproduction/` dans `DOSSIER_REPRODUCTION`. Depuis la racine du projet, le terminal accepte le même chemin.
@@ -34,7 +46,7 @@ Le notebook accepte le chemin de `reproduction/` dans `DOSSIER_REPRODUCTION`. De
 python run.py --tout /chemin/vers/reproduction
 ```
 
-Le calcul refait les variables, les diagnostics, la validation et les prévisions. L’empreinte du CSV recalculé doit être exactement celle du CSV déjà attesté. Puis le code contrôle le budget SPX et les deux portefeuilles à partir de ces mêmes prévisions. [Conventions SPY–cash](#entrées-du-lot-économique-spycash) · [Conventions des trois ETF](#4-portefeuille-actions-obligations-et-or) · [Preuve de reproduction](../results/reproduction_remise.json)
+Le calcul reconstruit le flux SPY–cash à partir des ouvertures, distributions et deux réponses SOFR archivées. Il contrôle ses octets contre `execution.csv`. Il refait ensuite les variables, les diagnostics, la validation et les prévisions SPX. Le CSV recalculé doit retrouver l’empreinte attestée avant le calcul des portefeuilles. [Conventions SPY–cash](#entrées-du-lot-économique-spycash) · [Conventions des trois ETF](#4-portefeuille-actions-obligations-et-or) · [Preuve de reproduction](../results/reproduction_remise.json)
 
 ## Obtenir l’autorisation de recalcul
 

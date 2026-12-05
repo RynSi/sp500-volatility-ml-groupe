@@ -55,5 +55,18 @@
     "absolue": 1e-12,
     "absolue_MAE_RMSE": 1e-14
   },
-  "details": "Vérification réelle sur copies locales des captures originales. Positions et rendements individuels conservés localement. Les archives H4/H13 de développement sont affichées comme références historiques."
+  "details": "Vérification réelle sur copies locales des captures originales. Positions et rendements individuels conservés localement. Les archives H4/H13 de développement sont affichées comme références historiques.",
+  "reconstruction_execution_spy_cash": {
+    "octets_identiques": true,
+    "execution_sha256": "319bdc9847a4c05d617d0231760b96775349749ffd110ff70f3efa7a363e5e56",
+    "fixings": 1465,
+    "sessions": 1475,
+    "factors": 1474,
+    "missing_fixing_sessions_bridged": 11,
+    "max_index_reconciliation_error": 9.665933164981766e-09
+  },
+  "controle_suite_python": {
+    "tests_reussis": 95,
+    "commande": "python -m pytest -o pythonpath=src -q"
+  }
 }

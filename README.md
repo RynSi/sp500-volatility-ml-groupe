@@ -54,6 +54,6 @@ Les étapes économiques utilisent les prévisions attestées après vérificati
 
 ## Remettre le devoir
 
-L’échéance est le **6 décembre 2026**. Le groupe remet ensemble le notebook, les scripts Python, le cours et le PDF de dix diapositives. Le notebook explique et affiche chaque étape. Le code Python permet de refaire le calcul hors notebook et de tester ses fonctions. Le groupe complète les noms et contributions avant de remettre le lien du [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `remise/validation-2026-12-05` identifie le dossier consolidé. Les tags `archive/cours-2026-12-01` et `remise/cours-2026-12-06` conservent les versions antérieures. [Consignes de remise](CONTRIBUTING.md)
+L’échéance est le **6 décembre 2026**. Le groupe remet ensemble le notebook, les scripts Python, le cours et le PDF de dix diapositives. Le notebook explique et affiche chaque étape. Le code Python permet de refaire le calcul hors notebook et de tester ses fonctions. Le groupe complète les noms et contributions avant de remettre le lien du [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `remise/finale-2026-12-05` identifie le dossier consolidé. Les tags précédents conservent les versions relues. [Consignes de remise](CONTRIBUTING.md)
 
 Les travaux de développement et les pistes exploratoires restent dans les [annexes de recherche](CONTINUATION.md).

@@ -354,13 +354,17 @@ def verify_complete_forecasts(recalculated):
 
 def complete_reproduction(directory):
     """Rerun the submitted comparisons and return the combined results only on success."""
+    from course_research.spy_cash_capture import verify_original_cash_capture
+
     paths = reproduction_paths(directory)
+    execution_capture = verify_original_cash_capture(paths["spy_cash"], paths["multi_asset"])
     forecasts = reproduction(
         paths["raw"], permission=paths["permission"], include_notebook_diagnostics=True,
     )
     verify_complete_forecasts(forecasts)
     return {
         "mode": "REPRODUCTION_COMPLETE",
+        "execution_capture": execution_capture,
         "forecast": forecasts,
         "risk_budget": risk_budget_study(paths["forecasts"]),
         "spy_cash": portfolio_study(paths["spy_cash"]),

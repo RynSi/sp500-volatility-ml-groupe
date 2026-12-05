@@ -1499,6 +1499,7 @@ Le contraste multiplie la différence de CE entre Ridge direct et VIX recalibré
 | Exploration sur développement | [Diagnostics](src/course_research/development.py) | Histogramme, quantiles, autocorrélations, tests et corrélations des entrées |
 | Estimation et évaluation | [Modèles](src/volatility_ml/models.py), [GARCH](src/volatility_ml/garch.py) et [pipeline](src/volatility_ml/pipeline.py) | Réglages, paramètres annuels, pertes appariées, écarts par année et régime |
 | Budget SPX | [Budget de risque](src/course_research/risk_budget.py) | Amplitude constatée, erreur à la cible et dépassements |
+| Reconstruction du flux SPY–cash | [Captures SPY et Fed de New York](src/course_research/spy_cash_capture.py) | Rapprochement exact depuis les réponses originales et traitement des jours sans fixing |
 | Portefeuilles | [SPY–cash](src/course_research/portfolio.py) et [SPY–BND–GLD](src/course_research/multi_asset.py) | Première décision, covariance et poids locaux, frais, équivalent certain et incertitude |
 | Reproduction | [Lanceur](run.py) et [preuve de remise](results/reproduction_remise.json) | Même expérience et mêmes services, avec une restitution adaptée |
 

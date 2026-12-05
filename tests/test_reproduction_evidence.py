@@ -18,12 +18,15 @@ spec.loader.exec_module(entry)
 
 
 def test_complete_route_stops_before_portfolios_on_missing_inputs_or_forecast_proof(tmp_path, monkeypatch):
+    from course_research import spy_cash_capture
+
     with pytest.raises(FileNotFoundError, match=r"raw/SP500.csv"):
         entry.complete_reproduction(tmp_path)
 
     paths = dict(raw=tmp_path, permission=tmp_path / "receipt", forecasts=tmp_path / "forecasts",
                  spy_cash=tmp_path / "cash", multi_asset=tmp_path / "multi")
     monkeypatch.setattr(entry, "reproduction_paths", lambda _: paths)
+    monkeypatch.setattr(spy_cash_capture, "verify_original_cash_capture", lambda *args: {})
 
     def forbid(_):
         pytest.fail("Aucune étude de portefeuille ne doit commencer sans preuve des prévisions.")

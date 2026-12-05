@@ -1,6 +1,7 @@
 """Accounting and complete economic route verified on algebraic fixtures only."""
 from copy import deepcopy
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -13,8 +14,32 @@ import pytest
 from course_research.evidence import key_proof
 from course_research.portfolio import FORECASTS, portfolio_comparison, rebalance, simulate
 from course_research.portfolio_input import EXECUTION_CONTRACT, SCOPE, load_portfolio_inputs
+from course_research.spy_cash_capture import rebuild_spy_cash
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_rebuild_cash_capture_keeps_sessions_without_fixing_and_credits_next_distribution():
+    quotes = (b"date,open,divCash,splitFactor\n"
+              b"2024-01-02,100,0,1\n2024-01-03,99,1,1\n2024-01-04,101,0,1\n")
+    series = ["2024-01-02", "2024-01-04"]
+
+    def captured(key, values):
+        return json.dumps({"refRates": [
+            {"effectiveDate": day, key: value} for day, value in zip(series, values)
+        ]}).encode()
+
+    levels, rates = captured("index", [1, 1 + .05 * 2 / 360]), captured("percentRate", [5, 5])
+    built, report = rebuild_spy_cash(quotes, levels, rates, series[0], series[-1])
+    output = pd.read_csv(BytesIO(built))
+    assert output.session.tolist() == ["2024-01-02", "2024-01-03", "2024-01-04"]
+    assert output.spy_gross.iloc[0] == 1
+    assert output.cash_gross.iloc[0] == pytest.approx(1 + .05 / 360)
+    assert output.cash_gross.iloc[:2].prod() == pytest.approx(1 + .05 * 2 / 360)
+    assert report["missing_fixing_sessions_bridged"] == 1
+    assert pd.isna(output.spy_gross.iloc[-1])
+    with pytest.raises(ValueError, match="complètes"):
+        rebuild_spy_cash(quotes.replace(b"2024-01-03,99,1,1\n", b""), levels, rates, *series)
 
 
 def test_exact_buy_and_sell_cost_targets_and_self_financing():
