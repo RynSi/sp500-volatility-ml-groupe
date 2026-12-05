@@ -58,6 +58,18 @@ def test_amplitude_study_rejects_a_historical_only_permission(monkeypatch, tmp_p
         entry.amplitude_comparison(tmp_path, permission=receipt)
 
 
+def test_model_study_rejects_reproduction_only_receipt_before_loading_prices(monkeypatch, tmp_path):
+    permission = tmp_path / "receipt.json"
+    permission.write_text(json.dumps({
+        "scope": entry.SCOPE,
+        "permission_reference": "Reçu technique restreint à la reproduction",
+        "sha256": entry.archived()["provenance"]["frozen"]["raw"],
+    }))
+    monkeypatch.setattr(entry, "_verified_prices", lambda *args: pytest.fail("Lecture de marché prématurée"))
+    with pytest.raises(ValueError, match="spx_supplementary_educational_ml"):
+        entry.model_study("har", tmp_path, permission)
+
+
 def test_amplitudes_requires_dense_evidence_before_loading(monkeypatch, tmp_path):
     monkeypatch.setattr(entry, "_permission", lambda *args, **kwargs: {})
     monkeypatch.setattr(entry, "archived_daily", lambda *args: None)

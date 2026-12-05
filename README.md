@@ -17,15 +17,9 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 
 **Budget de risque.** On fixe un poids par modèle, on attend deux séances et on mesure sur vingt séances l’écart à une cible de **10 %**. Le Ridge direct réduit cet écart de **0,013 point** face au VIX recalibré. L’intervalle descriptif de **[−0,140 ; +0,165]** et le retrait de 2025 laissent ce gain incertain. Face à EWMA, la réduction moyenne atteint **0,347 point** en secondaire. Le calcul porte sur les mouvements de SPX et le risque d’une exposition à poids constant. [Agrégats contrôlés](results/budget_risque_spx.json)
 
-## Qu’avons-nous effectivement calculé ?
+## Lire l’audit
 
-| Étude | État | Où regarder |
-|---|---|---|
-| Références, Ridge, OLS, forêt et boosting | Calculés sur la capture historique SPX/VIX. Grille principale et sensibilité quotidienne. | [Évaluation et preuves](results/historique.json) |
-| H13 et H4 corrigé | Calculés sur les 37 origines de développement de 2019 à 2021. | [Extensions de développement](COURS_PROJET.md#11-extension-h13--le-passé-améliore-t-il-un-modèle-déjà-ancré-sur-vix-) |
-| Budget de risque SPX | Exécuté sur 61 blocs communs avec les prévisions archivées. | [Méthode et contrôles](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
-| Portefeuille négociable SPY–cash | Backtest local exécuté sur les 61 décisions avec un flux SPY et un proxy SOFR. | [Méthode](COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) |
-| Portefeuille SPY–BND–GLD | Deux allocations de variance minimale sous les mêmes contraintes et mêmes frais, plus un repère fixe. | [Calcul des poids et exécution](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
+Le [chapitre d’audit](COURS_PROJET.md#26-audit-scientifique-du-5-décembre-2026) indique les études exécutées, la couverture des données et ce qu’apporteraient les comparaisons supplémentaires. Pour l’oral, suivre le notebook et les dix diapositives du devoir. Les [archives de recherche](CONTINUATION.md) donnent l’état de chaque extension.
 
 ## Exécuter le parcours d’archives
 
@@ -52,8 +46,8 @@ Utiliser le [dossier d’entrées autorisées](data/README.md#reproduire-la-remi
 
 Les étapes économiques utilisent les prévisions attestées après vérification de leur égalité octet pour octet avec le recalcul. Les dates, coûts, modèles, diagnostics et résultats communs ont été rapprochés. [Preuve de la remise](results/reproduction_remise.json)
 
+Les deux [captures publiques de taux SOFR](data/README.md#captures-publiques-du-cash-usd) sont fournies avec leurs empreintes. L’accès aux autres entrées suit le contrat de données.
+
 ## Remettre le devoir
 
 L’échéance est le **6 décembre 2026**. Le groupe remet ensemble le notebook, les scripts Python, le cours et le PDF de dix diapositives. Le notebook explique et affiche chaque étape. Le code Python permet de refaire le calcul hors notebook et de tester ses fonctions. Le groupe complète les noms et contributions avant de remettre le lien du [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `remise/finale-2026-12-05` identifie le dossier consolidé. Les tags précédents conservent les versions relues. [Consignes de remise](CONTRIBUTING.md)
-
-Les travaux de développement et les pistes exploratoires restent dans les [annexes de recherche](CONTINUATION.md).

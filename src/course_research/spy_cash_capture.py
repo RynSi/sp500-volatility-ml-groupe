@@ -6,6 +6,7 @@ from hashlib import sha256
 from io import StringIO
 import json
 from math import isfinite
+from pathlib import Path
 
 import exchange_calendars as xc
 
@@ -84,11 +85,12 @@ def verify_original_cash_capture(cash_manifest, spy_manifest):
     receipt = json.loads((cash_root / "source_receipt.json").read_text())
     study = json.loads(cash_manifest.read_text())
     spy = json.loads(spy_manifest.read_text())["prices"]["SPY"]
-    captures = [
-        (spy_root / spy["path"], receipt["source_spy_sha256"]),
-        (cash_root / "nyfed_sofrai.json", receipt["nyfed_sofrai_sha256"]),
-        (cash_root / "nyfed_sofr.json", receipt["nyfed_sofr_sha256"]),
-    ]
+    captures = [(spy_root / spy["path"], receipt["source_spy_sha256"])]
+    public = Path(__file__).resolve().parents[2] / "data"
+    for series in ("nyfed_sofrai", "nyfed_sofr"):
+        local = cash_root / f"{series}.json"
+        path = local if local.exists() else public / local.name
+        captures.append((path, receipt[f"{series}_sha256"]))
     contents = []
     for path, digest in captures:
         data = path.read_bytes()

@@ -372,6 +372,53 @@ def complete_reproduction(directory):
     }
 
 
+def model_study(name, directory, permission):
+    """Run one separate model study on attested data and reference forecasts."""
+    plan_path = ROOT / "results/protocole.json"
+    plan = json.loads(plan_path.read_text())["model_studies"]
+    _permission(permission, scope=plan["permission_scope"])
+    if directory is None:
+        raise ValueError("Indiquer le dossier local de reproduction avec --donnees.")
+
+    from course_research import model_studies as study
+
+    history = archived()
+    receipt = archived_keys(history)
+    if receipt is None:
+        raise ValueError("L’attestation des références et des clés est nécessaire.")
+    forecast_path = directory / "multi_asset_20261205/predictions_local.csv"
+    forecast_sha = digest(forecast_path)
+    if forecast_sha != receipt["source_sha256"]["predictions_local.csv"]:
+        raise ValueError("Les prévisions de référence diffèrent de leur empreinte.")
+    prices, cfg, _ = _verified_prices(directory / "raw", history)
+    panel = make_panel(prices, cfg)
+    folds, principal, keys, audits = historical_plan(panel, cfg, receipt)
+    forecasts = pd.read_csv(forecast_path, index_col="origin", parse_dates=["origin", "label_end"],
+                            float_precision="round_trip")
+    if (key_proof(forecasts) != keys or not forecasts.main.equals(principal)
+            or not forecasts[["y", "ewma"]].equals(panel.loc[forecasts.index, ["y", "ewma"]])):
+        raise ValueError("Les clés ou les cibles de référence diffèrent du panel.")
+    alpha = history["selected"]["ridge"]
+    with threadpool_limits(limits=1):
+        if name == "fenetres":
+            result = study.compare_training_windows(panel, folds, forecasts, cfg, plan)
+        elif name == "xgboost":
+            result = study.compare_xgboost(panel, folds, forecasts, cfg, plan)
+        elif name == "garch":
+            result = study.compare_garch_anchors(panel, folds, forecasts, cfg, plan, alpha)
+        elif name == "har":
+            result = study.compare_har(panel, folds, forecasts, cfg, plan)
+        elif name == "qlike":
+            result = study.compare_qlike(folds, forecasts, cfg, alpha)
+        else:
+            raise ValueError("Comparaison inconnue.")
+    return {"mode": "ETUDE_MODELES_EXPLORATOIRE", "comparaison": name,
+            "protocole_sha256": digest(plan_path), "references_sha256": forecast_sha,
+            "config_historique_sha256": history["provenance"]["frozen"]["config"],
+            "code_etude_sha256": digest(Path(study.__file__)),
+            "grilles_reference": keys, "coupures_reference": audits, "resultats": result}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
@@ -379,10 +426,12 @@ def main():
     modes.add_argument("--courbe", type=Path, help="Manifeste SPX et cinq maturités sous autorisation.")
     modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
     modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
+    modes.add_argument("--etude-modeles", choices=("fenetres", "xgboost", "garch", "har", "qlike"),
+                       help="Comparaison exploratoire sur des captures dont l’usage est attesté.")
     modes.add_argument("--portefeuille", type=Path, help="Manifeste local et autorisé pour le lot SPY-cash.")
     modes.add_argument("--multi-actifs", type=Path, help="Manifeste local et autorisé pour SPY, BND et GLD.")
     modes.add_argument("--budget-spx", type=Path, help="Prévisions historiques internes et preuve de calendrier.")
-    parser.add_argument("--donnees", type=Path, help="Dossier local des trois fichiers d’origine.")
+    parser.add_argument("--donnees", type=Path, help="Dossier des trois captures ou dossier de reproduction pour --etude-modeles.")
     parser.add_argument("--autorisation", type=Path, help="Reçu d’usage correspondant au mode demandé.")
     parser.add_argument("--acquerir", action="store_true", help="Acquérir les fichiers institutionnels autorisés.")
     args = parser.parse_args()
@@ -428,6 +477,11 @@ def main():
             result = risk_budget_study(args.budget_spx)
         except (ValueError, FileNotFoundError) as error:
             parser.exit(2, f"Contrôle du budget de risque interrompu. {error}\n")
+    elif args.etude_modeles:
+        try:
+            result = model_study(args.etude_modeles, args.donnees, args.autorisation)
+        except (ValueError, FileNotFoundError, ImportError, RuntimeError) as error:
+            parser.exit(2, f"Étude de modèles interrompue. {error}\n")
     elif args.amplitudes:
         try:
             result = amplitude_comparison(args.donnees, permission=args.autorisation)
@@ -442,7 +496,7 @@ def main():
                   "runtime": result["runtime"], "evaluation": result["evaluation"]["main_metrics"]}
     else:
         if args.autorisation:
-            parser.error("--autorisation exige --recalculer ou --amplitudes")
+            parser.error("--autorisation exige --recalculer, --amplitudes ou --etude-modeles")
         hist = archived()
         try:
             budget = archived_risk_budget(hist, archived_keys(hist))

@@ -1,4 +1,6 @@
 """Small references and temporal leakage checks for the course project."""
+import json
+from pathlib import Path
 import sys
 
 import numpy as np
@@ -14,11 +16,105 @@ from volatility_ml.pipeline import garch_vector
 CONFIG = {"horizon": 20, "vix_lag": 1, "ewma_decay": .94}
 
 
-def invented():
-    dates = pd.bdate_range("2018-01-02", periods=850)
+def invented(start="2018-01-02", periods=850):
+    dates = pd.bdate_range(start, periods=periods)
     x = np.arange(len(dates))
     returns = .012 * np.sin(.35 * x) + .002 * np.cos(x)
     return pd.DataFrame({"spx": 100 * np.exp(returns.cumsum()), "vix": 19 + 3 * np.sin(x / 8)}, index=dates)
+
+
+@pytest.fixture(scope="module")
+def study_panel():
+    """Algebraic fixture with time support for all proposed comparisons."""
+    plan = json.loads((Path(__file__).resolve().parents[1] / "results/protocole.json").read_text())["model_studies"]
+    cfg = CONFIG | dict(validation_start="2019-01-01", test_start="2022-01-01", end="2025-12-31",
+                        seed=23, bootstrap_block=3, bootstrap_draws=100)
+    panel = make_panel(invented("2016-12-01", periods=2400), cfg)
+    folds = list(annual_folds(panel, cfg["test_start"], cfg["end"], 20, spacing=1))
+    main = pd.concat([frame for _, _, _, frame in annual_folds(panel, cfg["test_start"], cfg["end"], 20)])
+    proof = pd.concat([frame[["y", "ewma"]].copy() for _, _, _, frame in folds])
+    proof["main"] = proof.index.isin(main.index)
+    for label in ("garch", "vix_calibrated", "hgb_h1_vix", "rf_h1_vix", "ridge_h1_vix", "ridge_direct_h1_vix"):
+        proof[label] = proof["ewma"] * 1.1
+    return panel, folds, proof, cfg, plan
+
+
+def test_har_windows_use_current_and_past_returns_only(study_panel):
+    from course_research.model_studies import har_panel
+
+    panel, *_ = study_panel
+    panel = panel.copy()
+    date = panel.index[230]
+    panel.loc[date, "r"] = 0
+    enriched, cols = har_panel(panel, [1, 5, 22], 1e-12)
+    assert enriched.loc[date, cols[0]] == pytest.approx(np.log(1e-12))
+    for n, col in zip((5, 22), cols[1:]):
+        assert enriched.loc[date, col] == pytest.approx(np.log(panel.r.loc[:date].tail(n).pow(2).mean()))
+    panel.loc[panel.index > date, "r"] += .25
+    changed, _ = har_panel(panel, [1, 5, 22], 1e-12)
+    assert_frame_equal(enriched.loc[:date, cols], changed.loc[:date, cols])
+
+
+def test_window_selection_and_qlike_use_the_expected_panels(study_panel):
+    from course_research.model_studies import compare_qlike, compare_training_windows
+    panel, folds, ref, cfg, plan = study_panel
+    windows = compare_training_windows(panel, folds, ref.copy(), cfg, plan)
+    assert windows["fenetres_non_admissibles"] == [10]
+    assert windows["validation"]["annee"] == 2023
+    assert set(windows["scores"]["principale"]) == {
+        f"{family}_{label}" for family in ("ridge", "vix") for label in ("croissante", "3", "5")
+    }
+    assert windows["n_daily"] == int((ref.index.year >= 2024).sum())
+    assert windows["supports"]["3"][0]["n_train"] < windows["supports"]["5"][0]["n_train"]
+    direct = compare_qlike(folds, ref.copy(), cfg, alpha=100)
+    assert direct["n_daily"] == len(ref)
+    assert all(row["gradient_max"] <= 1e-6 for row in direct["controles_numeriques"])
+    for (_, _, train, _), row in zip(folds, direct["controles_numeriques"], strict=True):
+        assert row["penalite_moyenne"] == 100 / len(train)
+
+
+def test_garch_anchors_check_each_annual_prefix_and_reuse_historical_keys(study_panel, monkeypatch):
+    from course_research import model_studies as study
+
+    panel, folds, ref, cfg, plan = study_panel
+    fitted_prefixes = []
+    returns = panel.r.dropna()
+    for_cut = GarchFit(1e-6, .05, .9, 2e-5, 0, 252, True, "double technique")
+
+    def calibrate(training):
+        fitted_prefixes.append(training.copy())
+        return for_cut
+
+    monkeypatch.setattr(study, "fit_garch", calibrate)
+    anchors, audits = study.garch_training_anchors(returns, ref.garch, 2022, 20, 252)
+    assert [row["annee"] for row in audits] == [2018, 2019, 2020, 2021]
+    for data, audit in zip(fitted_prefixes, audits, strict=True):
+        cutoff = pd.Timestamp(audit["coupure"])
+        np.testing.assert_array_equal(data, returns.loc[returns.index < cutoff].to_numpy())
+    sample_origin = anchors.index[300]
+    expected = garch_vector(returns.loc[:sample_origin].to_numpy(), for_cut, 20)[-1]
+    assert anchors.at[sample_origin] == expected
+    np.testing.assert_array_equal(anchors.loc[ref.index], ref.garch)
+
+    result = study.compare_garch_anchors(panel, folds, ref.copy(), cfg, plan, 100)
+    assert len(result["scores"]["principale"]) == 8
+    assert result["n_daily"] == len(ref)
+    assert all(x["n_ecarte_demarrage"] > 0 for x in result["supports"])
+    with pytest.raises(ValueError, match="manquante"):
+        broken = ref.drop(ref.index[10])
+        study.compare_garch_anchors(panel, folds[1:], broken, cfg, plan, 100)
+
+
+def test_xgboost_and_har_fit_on_one_common_calendar(study_panel):
+    from course_research.model_studies import compare_xgboost
+
+    pytest.importorskip("xgboost")
+    panel, folds, ref, cfg, plan = study_panel
+    result = compare_xgboost(panel, folds, ref.copy(), cfg, plan)
+    assert result["n_daily"] == len(ref)
+    assert result["selection"]["max_leaves"] in {3, 7}
+    assert len({v["n"] for v in result["selection"]["validation"].values()}) == 1
+    assert {"har_prix", "har_vix", "xgb_prix", "xgb_vix"} <= result["scores"]["principale"].keys()
 
 
 def test_target_exact_twenty_and_label_end():

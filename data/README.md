@@ -48,6 +48,21 @@ python run.py --tout /chemin/vers/reproduction
 
 Le calcul reconstruit le flux SPY–cash à partir des ouvertures, distributions et deux réponses SOFR archivées. Il contrôle ses octets contre `execution.csv`. Il refait ensuite les variables, les diagnostics, la validation et les prévisions SPX. Le CSV recalculé doit retrouver l’empreinte attestée avant le calcul des portefeuilles. [Conventions SPY–cash](#entrées-du-lot-économique-spycash) · [Conventions des trois ETF](#4-portefeuille-actions-obligations-et-or) · [Preuve de reproduction](../results/reproduction_remise.json)
 
+### Captures publiques du cash USD
+
+Les deux réponses officielles de la Fed de New York récupérées le **5 décembre 2026** peuvent être redistribuées sous ses conditions d’attribution. Chaque réponse porte sur 1 465 dates de valeur du **4 janvier 2021 au 16 novembre 2026**, en USD. Une date de valeur identifie le jour auquel le taux s’applique. Le calcul du portefeuille utilise ces données pour valoriser la poche cash entre ouvertures. [Documentation de l’API officielle](https://markets.newyorkfed.org/static/docs/markets-api.html)
+
+| Fichier exact utilisé | Champ exploité et unité | SHA256 |
+|---|---|---|
+| [Secured Overnight Financing Rate](nyfed_sofr.json) | `percentRate`, taux annualisé en pourcentage, convention ACT/360 | `e9bdbd3278826806d552432c3372d4b2fe40d3ee08dd8a9416411925543a8286` |
+| [SOFR Averages and Index](nyfed_sofrai.json) | `index`, niveau cumulé sans unité | `2896ddce9712b62543a0d8555da6b277575fb650935501f6e27ace40f5b8354b` |
+
+Si une de ces copies manque dans `reproduction/spy_cash_20261205/`, le code prend le fichier GitHub du même nom et vérifie la même empreinte. Les deux fichiers sont les réponses brutes de l’[endpoint SOFR](https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2021-01-04&endDate=2026-11-16) et de l’[endpoint SOFR Averages and Index](https://markets.newyorkfed.org/api/rates/secured/sofrai/search.json?startDate=2021-01-04&endDate=2026-11-16). Le flux mixte `execution.csv` combine ces taux avec les prix SPY. Il reste dans le dossier local.
+
+> © 2026 Federal Reserve Bank of New York. Les données SOFR et SOFR Index sont soumises aux conditions affichées sur newyorkfed.org. La Fed de New York décline la responsabilité de leur publication par le projet RynSi/sp500-volatility-ml-groupe, n’approuve ni ne parraine cette republication et décline toute responsabilité concernant leur utilisation.
+
+La redistribution conserve les conditions de la Fed de New York. Elles précisent que les données utilisées pour calculer le SOFR proviennent sous licence de DTCC Solutions LLC, qui décline la responsabilité du contenu avec ses affiliés et fournisseurs. [Conditions de la Fed de New York, « Permissible Use » et « Reference Rates »](https://www.newyorkfed.org/privacy/termsofuse.html)
+
 ## Obtenir l’autorisation de recalcul
 
 La reproduction exacte demande deux choses. Il faut une permission écrite couvrant l’usage des trois fichiers dans le projet ML pour les personnes concernées, puis une copie qui concorde octet pour octet avec les empreintes. L’exécution par le professeur et la redistribution publique sont deux périmètres à vérifier séparément.
@@ -57,6 +72,8 @@ La reproduction exacte demande deux choses. Il faut une permission écrite couvr
 3. Lancer d’abord `python run.py --donnees data/raw` pour contrôler les empreintes. Un fichier équivalent dont l’empreinte diffère relève d’un nouveau lot. Les résultats d’origine restent accessibles par le parcours archive.
 
 Le parcours `--amplitudes` utilise une capture locale et un reçu dont le champ `scope` vaut `spx_amplitude_shape_educational_ml`. La référence écrite indiquée doit couvrir cette nouvelle comparaison. Un reçu limité à la reproduction historique couvre un autre usage. Le lanceur vérifie les empreintes et le contenu du reçu. Le détenteur des droits établit la portée de l’autorisation. [Protocole et commande](../COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances)
+
+Les nouvelles études de modèles utilisent le même dossier de reproduction avec un reçu distinct, dont la portée est `spx_supplementary_educational_ml`. La référence doit établir le droit d’entraîner les variantes sur ces captures. Une licence institutionnelle sur une série d’octets différents peut servir à une nouvelle expérience. Son identité, sa couverture, ses séances et la concordance sur le chevauchement doivent être établies avant de couvrir un historique différent. [Audit des sources](../COURS_PROJET.md#262-ce-que-la-capture-permet-de-tester)
 
 ## Entrées du lot économique SPY–cash
 
