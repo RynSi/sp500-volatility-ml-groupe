@@ -143,7 +143,7 @@ def _portfolio_paths(signal, bounds, execution, pre_vol, cfg, rule):
     return sample, paths
 
 
-def portfolio_comparison(forecasts, execution, sessions, cfg):
+def portfolio_comparison(forecasts, execution, sessions, cfg, *, show_first=False):
     """Run the preregistered economic comparison on common, complete execution dates."""
     def scenario(rule):
         signal, bounds = portfolio_schedule(forecasts, sessions, rule["stride"], cfg["execution_lag_sessions"])
@@ -206,13 +206,23 @@ def portfolio_comparison(forecasts, execution, sessions, cfg):
             "net_gain": float((1 + challenger.loc[between]).prod() - (1 + base.loc[between]).prod()),
         })
     diagnostics = pd.DataFrame(groups)
-    return {
+    result = {
         "opening": bounds[0].date().isoformat(), "liquidation": bounds[-1].date().isoformat(),
         "origins": len(signal), "metrics": metrics, "primary": gain, "sensitivity": sensitivity,
         "by_year": _group_summary(diagnostics, "year"),
         "by_stress": _group_summary(diagnostics, "stress_known_at_origin"),
         "by_spy_direction": _group_summary(diagnostics, "spy_up_ex_post"),
     }
+    if show_first:
+        result["private_first_decision"] = {
+            name: {
+                "target_weight": float(path.exposure.iloc[0]),
+                "opening_fee": float(path.cost_per_initial_capital.iloc[0]),
+                "net_block": float(path.wealth.iloc[primary["stride"] - 1] - 1),
+            }
+            for name, path in paths.items()
+        }
+    return result
 
 
 def _group_summary(diagnostics, grouping):

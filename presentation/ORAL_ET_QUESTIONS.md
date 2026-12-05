@@ -29,7 +29,7 @@ Dix diapositives et **9 min 20 s** de parole, suivies de **3 à 5 minutes** de q
 
 **9. Stabilité (1 min 05).** Les moyennes après retrait pondèrent les années restantes selon leur nombre de dates. Le gain de mémoire signée passe de +0,01302 à −0,00286 sans 2025. En 2025 seul, il est de +0,07168. À droite, l’EWMA dépasse le 75e percentile de son apprentissage annuel sur 15 dates. Le gain du VIX est positif dans les deux groupes. Celui de la mémoire signée change de signe. Ces résultats par régime restent descriptifs et n’établissent pas l’effet d’une règle qui choisirait le modèle selon le risque.
 
-**10. Conclusion (45 s).** Nous avons testé à quoi sert la prévision pour un gérant. La règle fixe un poids à partir d’un budget de risque de 10 %, attend deux séances et mesure l’amplitude de l’exposition sur les vingt séances suivantes. Sur 61 blocs SPX, le Ridge direct gagne 0,013 point d’erreur par rapport au VIX recalibré. L’intervalle traverse zéro et l’avantage disparaît sans 2025. Le gérant dispose d’un contrôle du risque observé. La performance nette sur SPY exige la preuve d’usage des données d’exécution.
+**10. Conclusion (45 s).** Le VIX améliore le Ridge hybride. Pour l’allocation, on compare le Ridge direct à un témoin plus exigeant, le VIX recalibré. À gauche, on divise la cible de risque par la volatilité calculée pour fixer le poids SPY. À droite, on minimise la variance d’un portefeuille de trois ETF sous des bornes. Sur le contrôle SPX, le Ridge réduit l’erreur de 0,013 point et l’intervalle couvre zéro. Dans le dossier local, le graphique compare les gains économiques nets après frais. Les deux intervalles couvrent zéro. Nous gardons le VIX recalibré comme référence d’allocation.
 
 ## Questions à préparer
 
@@ -61,5 +61,5 @@ Dix diapositives et **9 min 20 s** de parole, suivies de **3 à 5 minutes** de q
 - Diapositives 4 et 6. [Attestation de la première origine et des apprentissages annuels](../results/cles_historiques.json)
 - Diapositives 2 et 4. [FRED SP500](https://fred.stlouisfed.org/series/SP500) et [méthode Cboe](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Cboe_Volatility_Index.pdf)
 - Diapositives 5 et 7 à 9. [Patton, équation de QLIKE et limites liées aux proxys](https://public.econ.duke.edu/~ap172/Patton_vol_proxies_JoE_2011.pdf)
-- Diapositive 10. [Contrôle du budget de risque sur 61 blocs SPX](../results/budget_risque_spx.json) et [état du raccordement multi-actifs](../COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or).
+- Diapositive 10. [Contrôle du budget de risque sur 61 blocs SPX](../results/budget_risque_spx.json) et [méthode des deux backtests](../COURS_PROJET.md#25-résultats-des-deux-backtests-de-marché).
 - Dérivations, contexte historique et protocole. [Cours du projet](../COURS_PROJET.md). Le [support en PDF](SP500_volatilite_ML.pdf) se génère avec `python presentation/build.py` à partir des deux archives de résultats et de calendrier.

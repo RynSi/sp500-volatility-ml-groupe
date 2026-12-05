@@ -74,6 +74,15 @@ def test_common_support_and_zero_gain_for_identical_models(study_fixture):
     assert result["metrics"]["constant"]["annual_turnover"] > 0
     assert result["metrics"]["ridge_direct_h1_vix"]["mean_exposure"] < 1
 
+    local = portfolio_comparison(forecasts, market, dates, cfg, show_first=True)
+    first = local.pop("private_first_decision")["buy_hold"]
+    fee = cfg["primary"]["fee_bps"] / 10_000
+    expected_cost = fee / (1 + fee)
+    assert first["target_weight"] == 1
+    assert first["opening_fee"] == pytest.approx(expected_cost)
+    assert first["net_block"] == pytest.approx((1 - expected_cost) * market.spy_gross.iloc[22:42].prod() - 1)
+    assert local == result
+
     with pytest.raises(ValueError, match="cotations ou facteurs"):
         portfolio_comparison(forecasts, market.drop(dates[102]), dates, cfg)
     with pytest.raises(ValueError, match="une origine"):
@@ -134,7 +143,7 @@ def test_manifest_and_complete_cli_service_use_no_refit(study_fixture, monkeypat
     cell = next(cell for cell in notebook["cells"] if cell["id"] == "portefeuille-economique")
     tables = []
     namespace = {"MANIFESTE_PORTEFEUILLE": path, "portfolio_study": entry.portfolio_study,
-                 "display": tables.append, "pd": pd}
+                 "AFFICHER_VALEURS_LOCALES": False, "display": tables.append, "pd": pd}
     exec(compile("".join(cell["source"]), "projet.ipynb:portefeuille-economique", "exec"), namespace)
     assert cli == namespace["portefeuille_resultat"]
     expected_metrics = pd.DataFrame.from_dict(cli["portfolio"]["metrics"], orient="index").round(6)

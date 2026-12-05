@@ -1,5 +1,6 @@
 """Read the original SPX archive or reproduce it with exactly the authorised files."""
 import argparse
+from hashlib import sha256
 from importlib.metadata import version
 import json
 from pathlib import Path
@@ -213,6 +214,12 @@ def historical_evaluation(panel, cfg, audit, history, key_receipt, daily, chosen
     main = predictions.loc[predictions.main]
     paired = paired_diagnostics(main, cfg, summary)
     verification = check_reproduction(history, key_receipt, chosen, summary, keys, paired)
+    forecast_digest = sha256(predictions.to_csv(index_label="origin").encode("utf-8")).hexdigest()
+    expected_digest = (key_receipt or {}).get("source_sha256", {}).get("predictions_local.csv")
+    verification["previsions_csv_sha256"] = forecast_digest
+    verification["previsions_csv_octets_identiques"] = (
+        forecast_digest == expected_digest if expected_digest is not None else None
+    )
     if daily is not None:
         daily_fields = ("n_daily", "daily_start", "daily_end", "daily_metrics", "daily_contrasts")
         daily_drift = aggregate_differences(
@@ -275,7 +282,7 @@ def amplitude_comparison(directory=None, *, permission=None):
     }
 
 
-def portfolio_study(manifest):
+def portfolio_study(manifest, *, show_first=False):
     """Use attested forecasts and separate licensed SPY/cash data without any model refit."""
     from course_research.portfolio import portfolio_comparison
     from course_research.portfolio_input import load_portfolio_inputs
@@ -286,7 +293,9 @@ def portfolio_study(manifest):
         manifest, configuration, history, archived_keys(history),
     )
     with threadpool_limits(limits=1):
-        results = portfolio_comparison(forecasts, execution, sessions, json.loads(configuration))
+        results = portfolio_comparison(
+            forecasts, execution, sessions, json.loads(configuration), show_first=show_first,
+        )
     return {"mode": "PORTEFEUILLE_EXPLORATOIRE_SPY_CASH", "proofs": proofs, "portfolio": results}
 
 
@@ -318,9 +327,51 @@ def multi_asset_study(manifest, *, show_first=False):
     }
 
 
+def reproduction_paths(directory):
+    """Resolve the private, relocatable input layout shared by the notebook and CLI."""
+    root = Path(directory).expanduser()
+    paths = {
+        "raw": root / "raw",
+        "permission": root / "autorisation.json",
+        "forecasts": root / "multi_asset_20261205/predictions_local.csv",
+        "spy_cash": root / "spy_cash_20261205/manifest.json",
+        "multi_asset": root / "multi_asset_20261205/manifest.json",
+    }
+    files = [paths["raw"] / name for name in RAW] + [path for key, path in paths.items() if key != "raw"]
+    missing = [path.relative_to(root).as_posix() for path in files if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("Dossier de reproduction incomplet. Fichiers absents : " + ", ".join(missing))
+    return paths
+
+
+def verify_complete_forecasts(recalculated):
+    """Require the original forecast bytes before reusing them in the economic tests."""
+    proof = recalculated["verification"]
+    if (proof["status"] != "REPRODUCTION_VERIFIEE" or proof["grille_dense"] != "VERIFIEE"
+            or proof["previsions_csv_octets_identiques"] is not True):
+        raise ValueError("Les résultats et les octets des prévisions historiques doivent tous concorder.")
+
+
+def complete_reproduction(directory):
+    """Rerun the submitted comparisons and return the combined results only on success."""
+    paths = reproduction_paths(directory)
+    forecasts = reproduction(
+        paths["raw"], permission=paths["permission"], include_notebook_diagnostics=True,
+    )
+    verify_complete_forecasts(forecasts)
+    return {
+        "mode": "REPRODUCTION_COMPLETE",
+        "forecast": forecasts,
+        "risk_budget": risk_budget_study(paths["forecasts"]),
+        "spy_cash": portfolio_study(paths["spy_cash"]),
+        "multi_asset": multi_asset_study(paths["multi_asset"]),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--tout", type=Path, help="Dossier autorisé pour reproduire les résultats de la remise.")
     modes.add_argument("--courbe", type=Path, help="Manifeste SPX et cinq maturités sous autorisation.")
     modes.add_argument("--recalculer", action="store_true", help="Reproduire l’étude historique.")
     modes.add_argument("--amplitudes", action="store_true", help="Tester la variable d’amplitude selon son protocole.")
@@ -345,7 +396,14 @@ def main():
         return
     if args.acquerir and not args.recalculer:
         parser.error("--acquerir exige --recalculer et --autorisation")
-    if args.portefeuille:
+    if args.tout:
+        if args.autorisation or args.donnees:
+            parser.error("--tout utilise les entrées et le reçu du dossier indiqué")
+        try:
+            result = complete_reproduction(args.tout)
+        except (ValueError, FileNotFoundError) as error:
+            parser.exit(2, f"Reproduction complète interrompue. {error}\n")
+    elif args.portefeuille:
         if args.autorisation or args.donnees:
             parser.error("--portefeuille lit les autorisations et les données dans son manifeste")
         try:

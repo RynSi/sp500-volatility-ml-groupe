@@ -17,6 +17,25 @@ entry = module_from_spec(spec)
 spec.loader.exec_module(entry)
 
 
+def test_complete_route_stops_before_portfolios_on_missing_inputs_or_forecast_proof(tmp_path, monkeypatch):
+    with pytest.raises(FileNotFoundError, match=r"raw/SP500.csv"):
+        entry.complete_reproduction(tmp_path)
+
+    paths = dict(raw=tmp_path, permission=tmp_path / "receipt", forecasts=tmp_path / "forecasts",
+                 spy_cash=tmp_path / "cash", multi_asset=tmp_path / "multi")
+    monkeypatch.setattr(entry, "reproduction_paths", lambda _: paths)
+
+    def forbid(_):
+        pytest.fail("Aucune étude de portefeuille ne doit commencer sans preuve des prévisions.")
+
+    monkeypatch.setattr(entry, "risk_budget_study", forbid)
+    monkeypatch.setattr(entry, "reproduction", lambda *args, **kwargs: {"verification": {
+        "status": "REPRODUCTION_VERIFIEE", "grille_dense": "VERIFIEE", "previsions_csv_octets_identiques": False,
+    }})
+    with pytest.raises(ValueError, match="octets des prévisions"):
+        entry.complete_reproduction(tmp_path)
+
+
 @pytest.fixture
 def historical_control():
     history = entry.archived()

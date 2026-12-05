@@ -2,13 +2,12 @@
 
 Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 2026.
 
-**Version de remise du 4 décembre 2026.** Le devoir présente deux expériences de marché terminées. La première compare les prévisions de risque SPX. La seconde mesure le contrôle d'un budget de risque sur l'indice à partir de ces prévisions. Le notebook s'ouvre avec les résultats et les graphiques intégrés. Les extensions de portefeuille sont documentées pour une reproduction séparée avec leurs entrées autorisées.
-
-**Clôture locale du 5 décembre.** Les backtests SPY–cash et SPY–BND–GLD ont été exécutés sur les 61 décisions prévues. Leurs preuves et résultats de marché sont conservés dans le dossier local. Le tag de remise identifie le dossier public déjà figé.
+**Version de remise vérifiée le 5 décembre 2026.** Le devoir suit quatre étapes, de la prévision du risque SPX à son usage sur l’indice, puis aux portefeuilles SPY–cash et SPY–BND–GLD. Les deux backtests locaux ont couvert les 61 décisions prévues. Les figures intégrées permettent la lecture directement sur GitHub. Les résultats détaillés des deux backtests accompagnent le dossier local du groupe.
 
 **La question du groupe.** Les prix passés indiquent déjà si les marchés sont agités. Le VIX apporte-t-il une meilleure prévision de l’ampleur des mouvements à venir ? Si oui, cette prévision aide-t-elle à fixer une exposition qui respecte un budget de risque ?
 
 - [Ouvrir le notebook](projet.ipynb) pour suivre les données, une ligne datée, les modèles et les graphiques intégrés.
+- [Lire le lanceur Python](run.py) et [le pipeline d’estimation](src/volatility_ml/pipeline.py). Le notebook appelle les mêmes fonctions, étape par étape.
 - [Voir les dix diapositives](presentation/SP500_volatilite_ML.pdf) et préparer [l’oral à quatre](presentation/ORAL_ET_QUESTIONS.md).
 - [Comprendre ce qu’on a testé et ce que signifie le poids d’exposition](COURS_PROJET.md#0-quavons-nous-testé-), puis [refaire une prévision à la main](COURS_PROJET.md#18-suivre-une-prévision-du-fichier-à-la-perte).
 
@@ -25,9 +24,8 @@ Projet collectif de Master 2 pour *Introduction to Machine Learning*, décembre 
 | Références, Ridge, OLS, forêt et boosting | Calculés sur la capture historique SPX/VIX. Grille principale et sensibilité quotidienne. | [Évaluation et preuves](results/historique.json) |
 | H13 et H4 corrigé | Calculés sur les 37 origines de développement de 2019 à 2021. | [Extensions de développement](COURS_PROJET.md#11-extension-h13--le-passé-améliore-t-il-un-modèle-déjà-ancré-sur-vix-) |
 | Budget de risque SPX | Exécuté sur 61 blocs communs avec les prévisions archivées. | [Méthode et contrôles](COURS_PROJET.md#22-contrôle-empirique-du-budget-de-risque-sur-spx) |
-| Portefeuille négociable SPY–cash | Backtest local exécuté. Les 61 décisions, le flux SPY et le proxy SOFR sont appariés. | [Protocole](COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) |
-| Portefeuille SPY–BND–GLD | Backtest local exécuté. Les trois actifs ont les mêmes 61 blocs. Un même moteur est accessible en Python et dans le notebook. | [Raccordement et protocole](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
-| A20, courbe du VIX et apprentissage direct sous QLIKE | Protocoles ou noyaux techniques. Aucun nouveau résultat sur le marché. | [Amplitudes](COURS_PROJET.md#162-la-répartition-des-mouvements-sur-vingt-séances) · [Courbe](results/protocole.json) · [Objectif QLIKE](COURS_PROJET.md#161-une-comparaison-contrôlée-de-lobjectif-dapprentissage) |
+| Portefeuille négociable SPY–cash | Backtest local exécuté sur les 61 décisions avec un flux SPY et un proxy SOFR. | [Méthode](COURS_PROJET.md#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) |
+| Portefeuille SPY–BND–GLD | Deux allocations de variance minimale sous les mêmes contraintes et mêmes frais, plus un repère fixe. | [Calcul des poids et exécution](COURS_PROJET.md#24-raccorder-un-portefeuille-actions-obligations-et-or) |
 
 ## Exécuter le parcours d’archives
 
@@ -45,13 +43,17 @@ Sous Windows, créer l’environnement avec `py -3.11 -m venv .venv` et l’acti
 
 Dans VS Code, ouvrir le dossier avec l’extension Jupyter, sélectionner le noyau de `.venv` et exécuter toutes les cellules de `projet.ipynb`. La commande `python run.py` affiche `RESULTATS_HISTORIQUES_ARCHIVES` et le budget SPX vérifié. Le notebook appelle les mêmes fonctions de lecture et de calcul que le terminal. [Mode d’emploi de VS Code](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 
-## Reproduire un calcul local
+## Reproduire tout le devoir
 
-- **Prévisions SPX.** Il faut les trois fichiers d’origine et leur reçu d’usage. Renseigner `AUTORISATION` et `DONNEES` dans le notebook. `AFFICHER_VALEURS_LOCALES` ouvre l’affichage détaillé quand les droits le permettent. L’environnement Conda/OpenBLAS est celui de la reproduction historique attestée. [Données et commandes](data/README.md) · [Environnement historique](COURS_PROJET.md#13-actif-données-permissions-et-reproduction)
-- **Budget de risque.** Renseigner `ARCHIVE_PREVISIONS_BUDGET` avec la sortie locale attestée ou lancer `python run.py --budget-spx /chemin/local/predictions_local.csv`. Le code utilise les prévisions et les variances déjà calculées. [Reproduction du budget](COURS_PROJET.md#223-reproduction-et-contrôle-indépendant)
-- **Portefeuille multi-actifs.** Renseigner `MANIFESTE_MULTI_ACTIFS` ou lancer `python run.py --multi-actifs data/licencie/multi_asset.json`. Le service lit les trois exports bruts autorisés et les prévisions attestées, puis calcule les poids et le résultat après frais. [Entrées et commande](data/README.md#4-portefeuille-actions-obligations-et-or)
-- **Extensions.** `--amplitudes`, `--courbe` et `--portefeuille` ont leurs propres contrats d’entrée. [Conditions de reprise](CONTINUATION.md)
+Utiliser le [dossier d’entrées autorisées](data/README.md#reproduire-la-remise-en-une-fois) dans l’[environnement Conda/OpenBLAS](COURS_PROJET.md#13-actif-données-permissions-et-reproduction).
+
+- **Notebook.** Renseigner `DOSSIER_REPRODUCTION` dans la première cellule de code, puis tout exécuter. `AFFICHER_VALEURS_LOCALES` donne accès à la lecture détaillée d’une date si les droits le permettent.
+- **Scripts Python.** Lancer `python run.py --tout /chemin/vers/le/dossier`. Le lanceur reproduit le même calcul et rend le résultat structuré.
+
+Les étapes économiques utilisent les prévisions attestées après vérification de leur égalité octet pour octet avec le recalcul. Les dates, coûts, modèles, diagnostics et résultats communs ont été rapprochés. [Preuve de la remise](results/reproduction_remise.json)
 
 ## Remettre le devoir
 
-L’échéance est le **6 décembre 2026**. Le PDF de cours, p. 17, encourage la combinaison du notebook et des scripts. Le notebook déroule l'expérience et les scripts contiennent le moteur qu'il appelle. Le PDF de dix diapositives et l'oral de 9 min 20 s correspondent aux résultats du notebook. Le groupe complète ses quatre noms et contributions et remet le lien du [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `remise/cours-2026-12-06` identifie cette version dans le dépôt du groupe. `archive/cours-2026-12-01` conserve le lot initial. [Consignes de remise](CONTRIBUTING.md)
+L’échéance est le **6 décembre 2026**. Le groupe remet ensemble le notebook, les scripts Python, le cours et le PDF de dix diapositives. Le notebook explique et affiche chaque étape. Le code Python permet de refaire le calcul hors notebook et de tester ses fonctions. Le groupe complète les noms et contributions avant de remettre le lien du [fork officiel](https://github.com/RynSi/sp500-volatility-ml). Le tag `remise/validation-2026-12-05` identifie le dossier consolidé. Les tags `archive/cours-2026-12-01` et `remise/cours-2026-12-06` conservent les versions antérieures. [Consignes de remise](CONTRIBUTING.md)
+
+Les travaux de développement et les pistes exploratoires restent dans les [annexes de recherche](CONTINUATION.md).

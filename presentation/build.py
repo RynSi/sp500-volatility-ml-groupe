@@ -1,14 +1,17 @@
 """Compose the course PDF using the archived SPX results and calendar evidence."""
 
 from datetime import date
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
 from xml.sax.saxutils import escape
 
+from matplotlib.mathtext import math_to_image
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
@@ -75,6 +78,16 @@ class Deck:
     def dot(self, x, top, radius, color):
         self.c.setFillColor(color)
         self.c.circle(x, H - top, radius, stroke=0, fill=1)
+
+    def equation(self, x, top, expression, *, width, height):
+        image = BytesIO()
+        math_to_image(expression, image, format="png", dpi=300, color="#14283A")
+        image.seek(0)
+        reader = ImageReader(image)
+        natural_width, natural_height = reader.getSize()
+        scale = min(width / natural_width, height / natural_height)
+        self.c.drawImage(reader, x, H - top - scale * natural_height,
+                         scale * natural_width, scale * natural_height, mask="auto")
 
     def start(self, theme, title, *, dark=False):
         self.slide += 1
@@ -263,7 +276,7 @@ def main():
     if budget_archive is None:
         raise ValueError("Le PDF nécessite la preuve du diagnostic de budget SPX.")
     budget = budget_archive["risk_budget"]
-    gain_budget = decimal(budget["primary"]["mean_gain_pp"], 3, signed=True)
+    gain_budget = decimal(budget["primary"]["mean_gain_pp"], 3)
     if budget["n"] != main["n_main"]:
         raise ValueError("Origines d’allocation incompatibles avec la grille historique.")
     if calendar["origin"] != main["main_start"]:
@@ -301,9 +314,9 @@ def main():
     draw_autocorrelations(d, dev["autocorrelation"])
     d.note(656, 148, "Amplitude et direction",
            "Les carrés restent corrélés à plusieurs retards. Les rendements signés changent plus souvent de signe d’autocorrélation.")
-    d.note(656, 255, "Dépendance de la variance",
+    d.note(656, 272, "Dépendance de la variance",
            f"À dix retards, la statistique ARCH-LM vaut {decimal(dev['arch_lm']['statistic'], 1)}. Ce diagnostic motive des variables de risque passé.")
-    d.text(656, 385, f"L’excès de kurtosis de {decimal(dev['excess_kurtosis'], 1)} signale des extrêmes. "
+    d.text(656, 399, f"L’excès de kurtosis de {decimal(dev['excess_kurtosis'], 1)} signale des extrêmes. "
            "La prévision de leur direction reste une autre question.", 15,
            width=248, color=MUTED)
     d.end(f"Développement uniquement. {dev['n']:,} origines quotidiennes avec cible complète. Source FRED SP500.".replace(",", " ", 1))
@@ -334,20 +347,22 @@ def main():
         label_x = x - 264 if right else x
         d.text(label_x, 390, title, 13, color=color, width=264, bold=True, right=right)
         d.text(label_x, 412, session(value), 16, color=INK, width=264, right=right)
-    d.text(50, 455, f"La cible moyenne les vingt carrés de rendements du {session(calendar['cible_debut'])} au "
-           f"{session(calendar['cible_fin'])}.", 15, width=861)
+    d.equation(50, 437, r"$Y_{20,t}=\frac{1}{20}\sum_{h=1}^{20}r_{t+h}^{,2}$", width=290, height=48)
+    d.text(337, 448, f"Vingt rendements, du {session(calendar['cible_debut'])} au "
+           f"{session(calendar['cible_fin'])}.", 15, width=555)
     d.end("Source : attestation des clés historiques. Les dates indiquent des séances et documentent la chronologie du calcul.")
 
     d.start("Modèles", "Ce qu’apprennent OLS, Ridge et les arbres")
-    for x, heading, target, forecast in (
-        (50, "Ridge direct", "Apprend log(Y20)", "Prévision = correction × exp(valeur apprise)"),
-        (493, "Ridge hybride", "Apprend log(Y20 / EWMA)", "Prévision = EWMA × correction × exp(valeur apprise)"),
+    for x, heading, target, formula in (
+        (50, "Ridge direct", "Apprend le logarithme de Y20", r"$\widehat{Y}_t=c\,\exp(g_t)$"),
+        (493, "Ridge hybride", "Apprend le logarithme du ratio Y20 / EWMA",
+         r"$\widehat{Y}_t=v_{\mathrm{EWMA},t}\,c\,\exp(g_t)$"),
     ):
         d.rect(x, 114, 416, 155, PAPER)
         d.text(x + 16, 131, heading, 18, width=384, bold=True)
         d.text(x + 16, 169, target, 17, width=384)
-        d.text(x + 16, 218, forecast, 15, width=384, color=ACCENT, bold=True)
-    d.text(50, 287, "La perte d’apprentissage est quadratique sur l’échelle logarithmique.", 16, width=861)
+        d.equation(x + 16, 204, formula, width=370, height=44)
+    d.text(50, 287, "g est la sortie du modèle et c corrige le retour à l’échelle de variance.", 16, width=861)
     d.line(50, 323, 910)
     for x, title, body in (
         (50, "OLS", "Ajuste une combinaison linéaire des variables en minimisant les carrés des erreurs."),
@@ -407,19 +422,52 @@ def main():
     d.text(50, 467, "Gain positif : QLIKE plus faible pour le modèle comparé.", 12, width=557, color=MUTED)
     d.end("Pseudo-test SPX 2022-2026. Diagnostic descriptif issu des moyennes appariées archivées.")
 
-    d.start("Conclusion", "Les options complètent le risque estimé sur les prix", dark=True)
-    for top, heading, body in (
-        (137, "Résultat sur SPX", "Le VIX améliore le Ridge hybride. Face à EWMA, GARCH réduit la QLIKE moyenne et perd sur 32 dates sur 61."),
-        (230, "Référence exigeante", "Le VIX recalibré reste proche du Ridge direct. L’intervalle de leur écart laisse les deux classements possibles."),
-        (323, "Budget de risque SPX", f"Face au VIX recalibré, le gain moyen du Ridge direct vaut {gain_budget} point "
-         "d’erreur sur 61 blocs. L’intervalle traverse zéro."),
-    ):
-        d.text(50, top, heading, 16, width=220, color=AQUA, bold=True)
-        d.text(285, top - 4, body, 19, width=603, color=white)
-        d.line(50, top + 69, 906, color=MUTED)
-    d.text(50, 444, "Portefeuille SPY, BND et GLD : moteur vérifié sur des cas techniques. "
-           "Évaluation de marché en attente des données autorisées.", 13, width=850, color=AQUA)
-    d.end("Sources et méthodes dans le cours du groupe. Références principales Corsi, Bollerslev, Patton et Cboe.", dark=True)
+    d.start("Conclusion", "De la prévision à la décision de portefeuille")
+    d.equation(50, 113, r"$w_t=\operatorname{clip}\!\left(\frac{\sigma^*}{\sqrt{252\widehat Y_t}},0,1\right)$",
+               width=390, height=55)
+    d.equation(498, 113, r"$\min_{w\in\mathcal{W}}\;w^{\mathsf{T}}\Sigma_t w$",
+               width=380, height=55)
+    d.text(50, 180, "SPY–cash : ajuster l’exposition à une cible de 10 %.", 15, width=416)
+    d.text(498, 180, "SPY–BND–GLD : minimiser la variance sous bornes.", 15, width=416)
+    d.line(50, 215, 910)
+    valuation_path = RESULTS / "portefeuilles_20261205.json"
+    if valuation_path.is_file():
+        valuation = json.loads(valuation_path.read_text())
+        cash = valuation["spy_cash"]["result"]["primary"]
+        multi = valuation["multi_asset"]["result"]
+        primary = multi["economic"]["primary"]
+        rows = [
+            ("SPY–cash", cash["ce_difference_bps"], [10000 * v for v in cash["interval_descriptive"]]),
+            ("SPY–BND–GLD", primary["ce_gain_bps"], primary["interval_descriptive_bps"]),
+        ]
+        d.text(50, 230, "Équivalent certain net annualisé, Ridge direct moins VIX recalibré (pb)", 16, bold=True)
+        left, right = min(a[0] for _, _, a in rows), max(a[1] for _, _, a in rows)
+        position = lambda v: 250 + (v - left) / (right - left) * 517
+        d.line(position(0), 275, position(0), MUTED, bottom=377)
+        for i, (name, gain, (lower, upper)) in enumerate(rows):
+            y = 302 + 60 * i
+            tone = ACCENT if gain >= 0 else CLAY
+            d.text(50, y - 11, name, 16, width=180)
+            d.line(position(lower), y, position(upper), tone, 2.5)
+            d.dot(position(gain), y, 4, tone)
+            for bound in (lower, upper):
+                d.text(position(bound) - 25, y + 9, decimal(bound, 1, signed=True),
+                       10, width=50, color=MUTED, right=False)
+            d.text(790, y - 11, decimal(gain, 2, signed=True), 16, width=112, color=tone, right=True)
+        d.text(position(0) - 6, 384, "0", 11, width=30, color=MUTED)
+        d.text(50, 407, f"Les poids changent sur {multi['decision']['n_changed']} décisions sur {main['n_main']}. "
+               "Les deux intervalles économiques couvrent zéro.", 15, width=860)
+        footer = "Deux backtests locaux sur 61 blocs. Frais de 5 pb. Résultats agrégés du 5 décembre 2026."
+    else:
+        d.note(50, 236, "Sur les 61 blocs SPX",
+               f"Le Ridge direct réduit de {gain_budget} point l’erreur face au VIX recalibré. "
+               "L’intervalle descriptif couvre zéro.", 399)
+        d.note(498, 236, "Deux applications en portefeuille",
+               "Les backtests locaux comparent la richesse, le risque et les frais sous les mêmes règles. "
+               "Leurs résultats détaillés accompagnent le dossier local.", 403)
+        footer = "Contrôle SPX public et deux backtests locaux distincts. Détail des conventions dans le cours."
+    d.text(50, 463, "Décision : garder le VIX recalibré comme référence d’allocation.", 15, bold=True)
+    d.end(footer)
     d.save()
     print(OUT)
 

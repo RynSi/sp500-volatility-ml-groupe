@@ -11,6 +11,7 @@ data/raw/
 data/processed/
 data/licencie/
 results/runs/
+results/portefeuilles_20261205.json
 results/predictions_local.csv
 results/selection.json
 results/evaluation.json

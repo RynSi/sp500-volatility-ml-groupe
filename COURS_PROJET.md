@@ -1,6 +1,6 @@
 # Comprendre et défendre l’expérience de prévision du risque S&P 500
 
-Version publique de remise auditée le 4 décembre 2026. Pour découvrir le projet, lire le tableau ci-dessous, puis suivre [une date de prévision](#18-suivre-une-prévision-du-fichier-à-la-perte) et [la décision de taille sur la même date](#221-protocole-fixé-avant-lecture-des-résultats). Le [raccordement multi-actifs](#24-raccorder-un-portefeuille-actions-obligations-et-or) décrit la préparation. Le 5 décembre, les deux backtests de portefeuille ont été exécutés dans le dossier local sur les 61 décisions prévues.
+Parcours vérifié le 5 décembre 2026. Pour prendre en main le projet, partir du tableau ci-dessous. Approfondir ensuite les [variables et leurs unités](#2-variables-unités-et-cible-à-prévoir), [le calcul sur une date réelle](#18-suivre-une-prévision-du-fichier-à-la-perte), puis [les deux exercices de portefeuille](#25-résultats-des-deux-backtests-de-marché). La [preuve de reproduction](results/reproduction_remise.json) relie le notebook et le lanceur Python aux données et aux résultats.
 
 ## 0. Qu’avons-nous testé ?
 
@@ -13,7 +13,7 @@ Le projet part d’une question de prévision, puis pose une question de gestion
 | **3. Performance nette d’un portefeuille SPY–cash** | La prévision règle combien investir dans l’ETF SPY et combien laisser en cash USD. | Ouvertures, distributions, rémunération du cash et frais permettent de mesurer richesse et risque. | **Backtest local exécuté sur 61 décisions.** [Protocole](#20-utilité-économique--de-y20-à-une-exposition-spy-contre-cash) |
 | **4. Portefeuille actions, obligations et or** | Une matrice de risque guide la répartition entre SPY, BND et GLD. Deux variantes changent seulement la prévision du risque actions. | On vérifie d’abord les poids, puis les rendements nets, les coûts, le risque et l’équivalent certain. | **Backtest local exécuté sur 61 décisions.** [Contrôles et protocole](#24-raccorder-un-portefeuille-actions-obligations-et-or) |
 
-**Est-ce de l’optimisation de portefeuille ?** Le terme précis est **dimensionnement d’une seule exposition par cible de volatilité**. Le modèle apprend à prévoir le risque. Une formule transforme ensuite ce risque en poids. Le devoir ne recherche ni le meilleur panier d’actions ni les poids d’un portefeuille moyenne–variance. Le [§21.2](#212-allocation-contrôle-et-optimisation) montre à quel moment une espérance de rendement et des covariances deviendraient nécessaires.
+**Est-ce de l’optimisation de portefeuille ?** Les exercices ont deux mandats. Pour SPY–cash, une formule dimensionne une exposition à partir d’une cible de volatilité. Pour SPY–BND–GLD, un optimiseur choisit les poids de variance minimale sous contraintes. Dans les deux cas, le modèle ML prévoit d’abord le risque. Les portefeuilles évaluent ensuite ce que cette prévision change dans les décisions. [Contrôle et optimisation](#212-allocation-contrôle-et-optimisation)
 
 ## 1. La question financière exacte
 
@@ -21,7 +21,7 @@ Le projet part d’une question de prévision, puis pose une question de gestion
 
 Trois questions se succèdent. La persistance des fluctuations justifie-t-elle une référence EWMA ou une dynamique GARCH ? Des variables historiques et une régression améliorent-elles cette référence ? Une information issue des options, le VIX, ajoute-t-elle quelque chose au même modèle historique ? Le contraste principal annoncé avant les scores répond à cette dernière question : comparer deux Ridge hybrides qui ne diffèrent que par la présence du VIX.
 
-Une hausse de 3 % et une baisse de 3 % ont la même amplitude et des conséquences opposées pour une position longue. Le modèle estime l’ampleur des mouvements. Cette estimation donne ensuite une taille d’exposition dans le test de budget SPX. Une erreur de taille se mesure en points de risque. Pour mesurer une perte monétaire, il faudrait valoriser la position négociable et ses flux selon le protocole SPY–cash.
+Une hausse de 3 % et une baisse de 3 % ont la même amplitude et des conséquences opposées pour une position longue. Le modèle estime l’ampleur des mouvements. Cette estimation donne ensuite une taille d’exposition dans le test de budget SPX. Une erreur de taille se mesure en points de risque. Le portefeuille SPY–cash prolonge ce test en valorisant une position négociable, ses flux et les frais.
 
 Le S&P 500 est ici un **indice de prix**. Il décrit le niveau d’un panier d’actions, sans réinvestissement des dividendes dans la série utilisée. SPY, un ETF négociable qui cherche à répliquer cet indice, est un autre objet. Les remplacer l’un par l’autre changerait les données, les ajustements et certaines conventions économiques.
 
@@ -669,7 +669,7 @@ L’[attestation des clés](results/cles_historiques.json) relie les originaux d
 
 **Première origine principale, le 3 janvier 2022.** Les cinq rendements récents commencent le 28 décembre 2021, les vingt le 6 décembre, et les soixante le 8 octobre. Pour former ce premier rendement de la fenêtre longue, il faut la clôture du 7 octobre. Le VIX vient du 31 décembre. La cible prend les rendements du 4 janvier au 1er février. L’ajustement annuel est coupé le 3 janvier et sa dernière cible mûre finit le 31 décembre. Ces dates décrivent des séances. Elles ne certifient pas les heures historiques de réception. Les valeurs de la ligne restent masquées par défaut. Le réglage `AFFICHER_VALEURS_LOCALES` s’utilise en recalcul si les droits couvrent aussi cet affichage.
 
-Pour les comparaisons numériques, le contrôle fixe une tolérance relative de $10^{-8}$ et absolue de $10^{-12}$, ramenée à $10^{-14}$ pour MAE et RMSE sur l’échelle de variance quotidienne. Ces seuils sont bien inférieurs à la précision des résultats présentés et laissent une marge aux arrondis flottants. Les preuves historiques sous Conda/OpenBLAS étaient plus fortes et donnaient des octets identiques sur les prévisions et la sélection. Le lanceur actuel signale les divergences au lieu d’en déduire une reproduction. Sa ligne de commande retourne un code de sortie non nul si le calcul est terminé mais que la concordance reste incomplète. Quand l’attestation de clés manque, il indique que les clés restent sans preuve. Le contrôle actuel compare clés, maturités et résultats agrégés appariés. Il ne certifie pas chaque valeur individuelle de prévision.
+Pour les comparaisons numériques, le contrôle fixe une tolérance relative de $10^{-8}$ et absolue de $10^{-12}$, ramenée à $10^{-14}$ pour MAE et RMSE sur l’échelle de variance quotidienne. Ces seuils sont bien inférieurs à la précision des résultats présentés et laissent une marge aux arrondis flottants. Les preuves historiques sous Conda/OpenBLAS étaient plus fortes et donnaient des octets identiques sur les prévisions et la sélection. Le lanceur actuel signale les divergences au lieu d’en déduire une reproduction. Sa ligne de commande retourne un code de sortie non nul si le calcul est terminé mais que la concordance reste incomplète. Quand l’attestation de clés manque, il indique que les clés restent sans preuve. Le contrôle courant compare les clés, les maturités et les résultats agrégés appariés. En reproduction intégrale, il sérialise aussi le CSV des prévisions selon le format d’origine et exige l’empreinte exacte. Cette garde porte sur chaque ligne et chaque colonne du CSV.
 
 Le recalcul s’active avec une autorisation institutionnelle documentée. Le code consigne la déclaration et les empreintes, tandis que le titulaire de la licence établit les droits. Le reçu JSON local doit contenir `scope` égal à `historical_spx_educational_ml`, une `permission_reference` qui identifie l’autorisation écrite, et `sha256` égal au dictionnaire `provenance.frozen.raw` de [l’archive](results/historique.json). Le répertoire local contient `SP500.csv`, `VIX_History.csv` et `VIXCLS_crosscheck.csv`. Si l’établissement met la capture exacte à disposition par trois URL HTTPS stables et autorisées, une clé facultative `urls` associe chaque nom de fichier à son URL. `--acquerir` exige une destination explicite et valide le lot avant de l’installer.
 
@@ -1178,7 +1178,7 @@ Le [prompt de continuation](CONTINUATION.md) fixe le prochain contrôle avant un
 | Portefeuille dans Jupyter et en ligne de commande | Dans un cas algébrique temporaire, les deux parcours ont utilisé les mêmes fichiers et la même configuration du cas. Les empreintes, les bornes, les effectifs et tous les agrégats JSON ont été comparés à l’identique, sans tolérance, car l’environnement et le moteur sont communs. Les lecteurs des attestations sont doublés. Les contrôles de fichiers, les calculs des allocations et les flux ont réellement fonctionné. Le test du dépôt vérifie aussi que le tableau affiché correspond aux agrégats arrondis par le notebook. |
 | Manifeste économique absent | Le lanceur quitte avec le code 2 et sans score. Le notebook partagé explique quels éléments manquent. |
 
-Pour ces tests, les séries algébriques restent dans les répertoires techniques et leurs sorties ne sont jamais intégrées au notebook partagé. Le contrôle de marché n’a pas été exécuté. Les équations de poids, de coûts et d’équivalent certain ont été composées et inspectées localement, sans serveur.
+Pour ces tests, les séries algébriques restent dans les répertoires techniques et leurs sorties ne sont jamais intégrées au notebook partagé. Cette étape précédait le backtest de marché exécuté le 5 décembre, dont le résultat figure en §25. Les équations de poids, de coûts et d’équivalent certain ont été composées et inspectées localement, sans serveur.
 
 ## 21. Clôture de la remise
 
@@ -1357,7 +1357,7 @@ Cette réduction d’erreur est faible, avec un intervalle descriptif de **[−0
 
 Retirer 2025 inverse l'écart moyen. Le critère principal ne justifie donc pas le remplacement du VIX recalibré. En secondaire, l'ajout du VIX au Ridge hybride gagne **0,075487 point** et le Ridge direct gagne **0,346685 point** face à EWMA. Face à EWMA, le Ridge direct se dégrade sur 32 dates et s'améliore sur 29. Le gain moyen, plus élevé que face au VIX recalibré, tient à la taille des écarts. Il ne prouve pas une contribution du ML isolée du VIX. GARCH est pratiquement à égalité avec le Ridge direct en erreur absolue. Il se situe plus près de 10 % en amplitude quadratique, avec une exposition moyenne plus élevée et davantage de dépassements. Les deux objectifs du gérant, limiter les dépassements et se rapprocher du budget moyen, peuvent donc donner deux lectures différentes. [Résultats agrégés du lot](results/budget_risque_spx.json)
 
-**Portée.** Cette expérience a réellement calculé un poids par modèle et par décision et mesuré l'amplitude qui en découle sur l'indice observé. La poche à risque linéaire, le délai et la comparaison appariée rendent la question identifiable. Les mesures ne valorisent aucun cash, aucun dividende et aucun coût. L'effet sur l'utilité nette, la richesse et l'exécution SPY reste à mesurer selon le §20. L'échange de référence de l'ETF figure dans sa documentation. Une autre source étudiée, **HF Data Library**, autorise la recherche académique mais couvre IEX seul, à partir de mars 2022. Elle ne contient ni le préfixe de 2021 ni toutes les premières décisions et ses barres ne sont pas l'enchère Arca. Elle ne satisfait pas le lot SPY préfixé. [Conditions HF Data Library, §§3, 5 et 6](https://hfdatalibrary.com/pages/terms) · [IEX, champ du flux historique](https://www.iex.io/legal/hist-data-terms)
+**Portée.** Cette expérience a réellement calculé un poids par modèle et par décision et mesuré l'amplitude qui en découle sur l'indice observé. La poche à risque linéaire, le délai et la comparaison appariée rendent la question identifiable. Les mesures ne valorisent aucun cash, aucun dividende et aucun coût. Le lot SPY–cash distinct mesure l’utilité nette, la richesse et l’effet des frais à partir des prix du fonds. L'échange de référence de l'ETF figure dans sa documentation. Une autre source étudiée, **HF Data Library**, autorise la recherche académique mais couvre IEX seul, à partir de mars 2022. Elle ne contient ni le préfixe de 2021 ni toutes les premières décisions et ses barres ne sont pas l'enchère Arca. Elle ne satisfait pas le lot SPY préfixé. [Conditions HF Data Library, §§3, 5 et 6](https://hfdatalibrary.com/pages/terms) · [IEX, champ du flux historique](https://www.iex.io/legal/hist-data-terms)
 
 ### 22.3 Reproduction et contrôle indépendant
 
@@ -1404,7 +1404,7 @@ Le 4 décembre 2026, nous avons contrôlé **15 séries** dans le catalogue hist
 
 Le premier test conserve **SPY–BND–GLD** et le repère fixe **60/30/10**. Cette taille permet de changer uniquement la prévision SPX dans les deux règles et d’interpréter un changement de poids. Le choix du trio ne prétend pas désigner un portefeuille universel.
 
-### 24.2 Que manque-t-il pour obtenir le premier rendement net ?
+### 24.2 Le raccordement des 36 séances avant exécution
 
 | Vérification du 4 décembre | Résultat |
 |---|---|
@@ -1421,8 +1421,8 @@ Le premier test conserve **SPY–BND–GLD** et le repère fixe **60/30/10**. Ce
 |---|---|---|
 | Initialiser le risque commun | Les 252 rendements de 2021 commencent avec la clôture du 31 décembre 2020. La moyenne de leurs produits donne une matrice initiale. | Calendrier et clés. |
 | Choisir les poids après la clôture du **3 janvier** | Mettre à jour cette matrice avec le rendement du jour. Garder les mêmes corrélations et les mêmes volatilités BND et GLD dans les deux règles. Dans la poche SPY, prendre soit le risque issu du VIX recalibré, soit celui issu du Ridge direct avec VIX. | Prévisions SPX et origines attestées. Affectation au portefeuille définie par le protocole. |
-| Rééquilibrer à l’ouverture du **5 janvier** | Appliquer les trois poids cibles établis à l’origine et calculer les achats et ventes à partir des positions détenues. Le capital paie les frais de 5 points de base du notionnel échangé. | Dates d’exécution vérifiées. Les poids effectifs et les frais de cette date restent à calculer. |
-| Mesurer le premier bloc jusqu’à l’ouverture du **3 février** | Valoriser les parts sur vingt intervalles et rapprocher les distributions, la dérive des poids et les frais. Le bloc suivant démarre à la même ouverture. | Bornes vérifiées. Le rendement net du bloc reste à mesurer. |
+| Rééquilibrer à l’ouverture du **5 janvier** | Appliquer les trois poids cibles établis à l’origine et calculer les achats et ventes à partir des positions détenues. Le capital paie les frais de 5 points de base du notionnel échangé. | Dates et frais contrôlés. Le notebook détaille les poids dans le parcours local autorisé. |
+| Mesurer le premier bloc jusqu’à l’ouverture du **3 février** | Valoriser les parts sur vingt intervalles et rapprocher les distributions, la dérive des poids et les frais. Le bloc suivant démarre à la même ouverture. | Bornes vérifiées. Le notebook affiche le rendement net du bloc dans le parcours local autorisé. |
 
 Soient $R_t$ la matrice de corrélation commune, $D_t$ la diagonale des volatilités prévues quotidiennes et $w$ le vecteur des trois poids. La matrice $\Sigma_t$ contient des variances et des covariances quotidiennes en rendement décimal au carré. Le portefeuille cherche les poids admissibles qui donnent la plus petite variance prévue.
 
@@ -1458,3 +1458,48 @@ python run.py --multi-actifs data/licencie/multi_asset.json
 ```
 
 Le notebook exécute la même commande métier quand `MANIFESTE_MULTI_ACTIFS` est renseigné dans la première cellule. En consultation, les modèles historiques gardent leurs résultats archivés et l’extension indique son état. [Format des exports et du manifeste](data/README.md#4-portefeuille-actions-obligations-et-or)
+
+## 25. Résultats des deux backtests de marché
+
+### 25.1 Trois usages d’une prévision, trois conclusions possibles
+
+Sur l’indice SPX, le budget de risque mesure l’erreur d’amplitude d’une exposition à poids constant. Sur le portefeuille **SPY–cash**, on convertit le risque prévu en une fraction de capital exposée à un fonds négociable. Sur **SPY–BND–GLD**, on transforme ce même risque en une entrée de la matrice de covariance avant de résoudre un problème d’allocation. Changer la prévision modifie une entrée dans les trois cas. Les bornes des portefeuilles peuvent empêcher tout changement de poids, et les frais peuvent réduire la valeur d’un changement effectivement exécuté.
+
+Les deux backtests ont couvert 61 décisions et 1 220 intervalles entre ouvertures, du 5 janvier 2022 au 16 novembre 2026. Chacune des comparaisons conserve ses dates, ses contraintes et ses frais de 5 points de base du montant négocié. Le proxy cash est établi avec les taux de référence de la Fed de New York. Les ouvertures et distributions des ETF viennent des captures Tiingo, avec le rapprochement BND auprès de Vanguard décrit en §24.2. [Tiingo EOD](https://www.tiingo.com/documentation/end-of-day) · [Vanguard BND](https://investor.vanguard.com/irr/funds/profile/BND.json) · [SOFR, Fed de New York](https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates)
+
+### 25.2 Comment décider si une meilleure prévision a une valeur économique
+
+Soit $\widehat Y_t$ une variance quotidienne prévue, en rendement décimal au carré, et $\sigma^*$ la cible de volatilité annuelle, égale à 0,10. Pour SPY–cash, multiplier la variance par 252 puis prendre la racine ramène les deux nombres à la même unité. Si le risque croît proportionnellement à l’exposition et si la poche cash sert de référence, l’exposition théorique vaut le ratio suivant.
+
+$$
+\begin{aligned}
+\widehat\sigma_{t,\mathrm{ann}} &= \sqrt{252\widehat Y_t},\\[3pt]
+w_t &= \min\!\left\{1,\max\!\left\{0,
+        \frac{\sigma^*}{\widehat\sigma_{t,\mathrm{ann}}}\right\}\right\}.
+\end{aligned}
+$$
+
+Le portefeuille de trois ETF part d’une matrice de corrélation commune. Si $\rho_{ij,t}$ relie deux actifs et $\sigma_{i,t}$ et $\sigma_{j,t}$ sont leurs volatilités quotidiennes, leur covariance vaut $\rho_{ij,t}\sigma_{i,t}\sigma_{j,t}$. Remplacer le risque de SPY affecte donc sa variance et ses deux covariances. L’optimiseur minimise la variance totale sous les bornes du §24.3. Les deux stratégies partagent le même capital initial, puis paient les frais avec ce capital à l’achat, au rééquilibrage et à la liquidation.
+
+Pour chaque stratégie, soit $\bar r_{\mathrm{net}}$ la moyenne des rendements nets quotidiens et $s^2_{\mathrm{net}}$ leur variance d’échantillon avec dénominateur $n-1$. L’équivalent certain annualisé, en rendement décimal, est
+
+$$
+\operatorname{CE}_{\mathrm{ann}} =
+252\left(\bar r_{\mathrm{net}} - \frac{\gamma}{2}s^2_{\mathrm{net}}\right),
+\qquad \gamma=3 .
+$$
+
+Le contraste multiplie la différence de CE entre Ridge direct et VIX recalibré par 10 000 pour l’exprimer en points de base annuels. Ce critère tient compte du risque et des coûts. Le rendement cumulé et le drawdown répondent chacun à une autre question. Les blocs rééchantillonnent les mêmes dates pour les deux portefeuilles. Les conclusions sont descriptives sur une période déjà étudiée. La valeur de cette étude réside dans le contrôle de toute la chaîne, du risque estimé jusqu’au rendement net.
+
+### 25.3 Retrouver les calculs dans le notebook et le code Python
+
+| Étape | Code qui exécute le calcul | Ce qu’on peut lire dans le notebook |
+|---|---|---|
+| Captures et variables | [Définition des données](src/volatility_ml/data.py) | Couverture, fenêtres, ligne du 3 janvier 2022, maturité de Y20 |
+| Exploration sur développement | [Diagnostics](src/course_research/development.py) | Histogramme, quantiles, autocorrélations, tests et corrélations des entrées |
+| Estimation et évaluation | [Modèles](src/volatility_ml/models.py), [GARCH](src/volatility_ml/garch.py) et [pipeline](src/volatility_ml/pipeline.py) | Réglages, paramètres annuels, pertes appariées, écarts par année et régime |
+| Budget SPX | [Budget de risque](src/course_research/risk_budget.py) | Amplitude constatée, erreur à la cible et dépassements |
+| Portefeuilles | [SPY–cash](src/course_research/portfolio.py) et [SPY–BND–GLD](src/course_research/multi_asset.py) | Première décision, covariance et poids locaux, frais, équivalent certain et incertitude |
+| Reproduction | [Lanceur](run.py) et [preuve de remise](results/reproduction_remise.json) | Même expérience et mêmes services, avec une restitution adaptée |
+
+Les deux comparaisons économiques sont terminées. Les résultats détaillés figurent dans le dossier local du groupe. Le dépôt public permet de lire la méthode et les résultats SPX. Le recalcul complet a été vérifié en Python et dans le notebook sur les captures exactes. Seuls les temps d’ajustement, mesurés à chaque exécution, diffèrent entre les deux parcours. Le dossier exact des captures est nécessaire pour refaire ce contrôle. [Parcours et conditions de reproduction](data/README.md#reproduire-la-remise-en-une-fois)

@@ -6,6 +6,36 @@ La [section 13 du cours](../COURS_PROJET.md#13-actif-données-permissions-et-rep
 - `data/licencie/` contient les permissions et fichiers institutionnels locaux si disponibles. Ce répertoire et `data/raw/` sont exclus de Git.
 - [L’archive agrégée](../results/historique.json) conserve les empreintes des trois sources et les résultats de cette capture.
 
+## Reproduire la remise en une fois
+
+Les données de marché restent dans un dossier local dont l’utilisation est couverte par les droits du lecteur. Les chemins des manifests sont relatifs. Ce dossier peut être déplacé sans modifier la configuration scientifique.
+
+```text
+reproduction/
+├── autorisation.json
+├── raw/
+│   ├── SP500.csv
+│   ├── VIX_History.csv
+│   └── VIXCLS_crosscheck.csv
+├── multi_asset_20261205/
+│   ├── manifest.json
+│   ├── predictions_local.csv
+│   ├── SPY.csv
+│   ├── BND.csv
+│   └── GLD.csv
+└── spy_cash_20261205/
+    ├── manifest.json
+    └── execution.csv
+```
+
+Le notebook accepte le chemin de `reproduction/` dans `DOSSIER_REPRODUCTION`. Depuis la racine du projet, le terminal accepte le même chemin.
+
+```bash
+python run.py --tout /chemin/vers/reproduction
+```
+
+Le calcul refait les variables, les diagnostics, la validation et les prévisions. L’empreinte du CSV recalculé doit être exactement celle du CSV déjà attesté. Puis le code contrôle le budget SPX et les deux portefeuilles à partir de ces mêmes prévisions. [Conventions SPY–cash](#entrées-du-lot-économique-spycash) · [Conventions des trois ETF](#4-portefeuille-actions-obligations-et-or) · [Preuve de reproduction](../results/reproduction_remise.json)
+
 ## Obtenir l’autorisation de recalcul
 
 La reproduction exacte demande deux choses. Il faut une permission écrite couvrant l’usage des trois fichiers dans le projet ML pour les personnes concernées, puis une copie qui concorde octet pour octet avec les empreintes. L’exécution par le professeur et la redistribution publique sont deux périmètres à vérifier séparément.
@@ -37,7 +67,7 @@ Le manifeste local contient `scope` égal à `spx_forecast_spy_cash_economic_res
 python run.py --portefeuille data/licencie/portfolio.json
 ```
 
-Le parcours fait le même calcul dans le notebook via `MANIFESTE_PORTEFEUILLE`. Il reste inactif en consultation. Le 4 décembre 2026, les 36 ouvertures absentes du SPY local ont été vérifiées en mémoire chez Tiingo. Le cash USD a été apparié via le SOFR Index et le SOFR sur les dates de valeur, avec la convention ACT/360 pour les jours entre fixings. Les sources et le contrôle de l’arrondi sont détaillés dans le [cours §21.3](../COURS_PROJET.md#213-pièces-contrôlées-le-4-décembre-2026). Le manifeste financier complet reste absent faute de preuve sur le périmètre de la licence. Une fois les droits confirmés, reconstruire le flux SPY sur le calendrier complet en réconciliant les ajustements et distributions.
+Le parcours fait le même calcul dans le notebook via `MANIFESTE_PORTEFEUILLE`. Le 4 décembre 2026, les 36 ouvertures absentes du SPY local ont été vérifiées en mémoire chez Tiingo. Le cash USD a été apparié via le SOFR Index et le SOFR sur les dates de valeur, avec la convention ACT/360 pour les jours entre fixings. Le lot complet a été exécuté localement le 5 décembre sur 61 décisions. [Contrôles des sources et de l’arrondi](../COURS_PROJET.md#213-pièces-contrôlées-le-4-décembre-2026) · [Clôture et reproduction](../COURS_PROJET.md#25-résultats-des-deux-backtests-de-marché)
 
 ## 4. Portefeuille actions, obligations et or
 
